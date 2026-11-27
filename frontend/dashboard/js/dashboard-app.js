@@ -467,7 +467,7 @@ window.kkFilterTable = function(q, tableId) {
 };
 
 /* ─── Procurement Request handlers ──────────────────────── */
-window.kkSendProcurementRequest = async function(produceId, produceName, price) {
+window.kkSendProcurementRequest = async function(produceId, produceName, price,quantity) {
   if (!window.kkState.token) {
     kkShowToast('Please log in to send a request.');
     return;
@@ -476,11 +476,15 @@ window.kkSendProcurementRequest = async function(produceId, produceName, price) 
     kkShowToast('Only retailers can send procurement requests.');
     return;
   }
+  if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
+    kkShowToast('No available stock for this request.');
+    return;
+  }
   try {
     await api.procurement.create({
       produce_id:   produceId,
       produce_name: produceName,
-      quantity:     100,
+      quantity:     Number(quantity),
       price:        parseFloat(price) || 0,
       message:      `I would like to procure ${produceName}. Please confirm availability.`,
     });

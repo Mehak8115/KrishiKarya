@@ -235,6 +235,17 @@ window.submitLogin = async function(e) {
   try {
     const data    = await apiLogin(email, password);
     const payload = JSON.parse(atob(data.access_token.split('.')[1]));
+    // Verify that the selected login role matches the registered account role.
+const selectedRole = window.state.loginTab || 'farmer';
+const accountRole = payload.role;
+
+if (accountRole !== selectedRole && accountRole !== 'admin') {
+    throw new Error(
+        `This email is registered as ${accountRole}. ` +
+        `Please select ${accountRole}, or register a separate ` +
+        `${selectedRole} account using another email.`
+    );
+}
     window.state.token = data.access_token;
     window.state.user  = { id: payload.sub, role: payload.role, name: payload.name || email };
     saveAuth();

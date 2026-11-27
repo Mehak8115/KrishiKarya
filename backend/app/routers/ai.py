@@ -44,6 +44,7 @@ class DemandForecastResult(BaseModel):
 
 
 class MatchScore(BaseModel):
+    produce_id: str
     farmer_id: str
     farmer_name: str
     produce: str
@@ -361,11 +362,15 @@ async def match_farmers(
             continue
         reasons.append(f"₹{float(row.price):.0f} per unit")
         scored.append(MatchScore(
-            farmer_id=str(row.farmer_id) if row.farmer_id else str(row.id),
+            produce_id=str(row.id),
+            farmer_id=str(row.farmer_id) if row.farmer_id else "",
             farmer_name=row.farmer_name or "Unknown Farmer",
-            produce=row.name_en, location=row.location or "",
-            grade=row.grade or "C", price=float(row.price),
-            stock_kg=float(row.stock_kg), match_score=score,
+            produce=row.name_en,
+            location=row.location or "",
+            grade=row.grade or "C",
+            price=float(row.price),
+            stock_kg=float(row.stock_kg),
+            match_score=score,
             match_reason=", ".join(reasons),
         ))
 
