@@ -181,6 +181,14 @@ source .venv-training/bin/activate
 python -m pip install -r ml_training/requirements.txt
 ```
 
+To rebuild the demand forecasting model using the included training dataset, run this from the repository root:
+
+```bash
+python ml_training/demand_forecasting/train.py
+```
+
+The script saves the model under `backend/app/ml_models/demand_forecasting/` for the backend to load on startup.
+
 The training scripts for image models require their corresponding crop-image datasets. Large dataset ZIP archives are not stored in this repository because of GitHub's file-size limits; obtain the required datasets separately before training. The committed model weights are sufficient to run the backend's inference endpoints without retraining.
 
 ## Tests

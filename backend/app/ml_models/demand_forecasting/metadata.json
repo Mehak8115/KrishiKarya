@@ -45,5 +45,5 @@
   "python_version": "3.12.5",
   "numpy_version": "1.26.4",
   "scikit_learn_version": "1.5.2",
-  "model_path": "C:\\Users\\BIT\\Desktop\\kk_new\\krishi-karya-website_claude\\backend\\app\\ml_models\\demand_forecasting\\model.joblib"
+  "model_path": "backend/app/ml_models/demand_forecasting/model.joblib"
 }
