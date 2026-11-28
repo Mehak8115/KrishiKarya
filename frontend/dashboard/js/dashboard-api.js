@@ -1,4 +1,4 @@
-const API = 'http://localhost:8001/api/v1';
+const API = 'http://localhost:6002/api/v1';
 
 function authHeaders(json = true) {
   const token = localStorage.getItem('kk_token');
@@ -43,6 +43,7 @@ export const api = {
   },
 
   produce: {
+    async my()         { return req('GET', '/produce/my'); },
     async list(params = {}) {
       const q = new URLSearchParams(params).toString();
       return req('GET', `/produce${q ? '?' + q : ''}`);
@@ -58,9 +59,12 @@ export const api = {
       const q = new URLSearchParams(params).toString();
       return req('GET', `/farmers${q ? '?' + q : ''}`);
     },
-    async get(id)      { return req('GET', `/farmers/${id}`); },
-    async create(data) { return req('POST', '/farmers', data); },
-    async update(id,d) { return req('PUT', `/farmers/${id}`, d); },
+    async my()           { return req('GET',  '/farmers/my'); },
+    async get(id)        { return req('GET',  `/farmers/${id}`); },
+    async getLocation(id){ return req('GET',  `/farmers/${id}/location`); },
+    async create(data)   { return req('POST', '/farmers', data); },
+    async updateMy(data) { return req('PUT',  '/farmers/my', data); },
+    async update(id,d)   { return req('PUT',  `/farmers/${id}`, d); },
   },
 
   orders: {
@@ -71,45 +75,16 @@ export const api = {
 
   ai: {
     async analyze(file, tool) {
-      const fd = new FormData();
-      if (tool === 'quality') {
-        fd.append('image', file);
-        const result = await req('POST', '/ai/quality-grading', fd, true);
-        return {
-          tool: 'quality',
-          status: result.grade,
-          badge: result.grade === 'A' ? 'good' : result.grade === 'B' ? 'warn' : 'bad',
-          badge_label: `Grade ${result.grade}`,
-          confidence: Math.round(result.confidence * 100),
-          detail: {
-            size: `Quality score ${result.quality_score.toFixed(1)}/100`,
-            surface: result.defects.length ? result.defects.join(', ') : 'No defects detected',
-            price: result.estimated_price || 'Market-linked',
-            modelVersion: result.model_version,
-          },
-          recommendation: result.defects.length
-            ? 'Sort or inspect the listed defects before dispatch.'
-            : 'Premium quality detected. Suitable for organised retail.',
-        };
-      }
-      fd.append('file', file); fd.append('tool', tool);
+      const fd = new FormData(); fd.append('file', file); fd.append('tool', tool);
       return req('POST', '/ai/analyze', fd, true);
     },
-    async demandForecast(produce, months_history = 12, months_forecast = 6) {
-      const params = new URLSearchParams({
-        produce, months_history, months_forecast,
-      });
-      const result = await req('GET', `/ai/demand-forecast?${params}`);
-      return {
-        produce:        result.produce,
-        unit:           result.unit,
-        history:        result.history  || [],
-        forecast:       result.forecast || [],
-        trend:          result.trend,
-        trend_pct:      result.trend_pct,
-        insight:        result.insight,
-        total_forecast: result.forecast?.[0]?.forecast ?? null,
-      };
+    async analyzeAll(file) {
+      const fd = new FormData(); fd.append('file', file);
+      return req('POST', '/ai/analyze-all', fd, true);
+    },
+    async demandForecast(produce, city = 'Delhi', days = 7) {
+      const q = new URLSearchParams({ produce, city, days: String(days) });
+      return req('GET', `/ai/demand-forecast?${q}`);
     },
     async matchFarmers(produce, qty_kg, grade, location) {
       return req('GET', `/ai/match-farmers?produce=${produce}&qty_kg=${qty_kg}&grade=${grade}&location=${encodeURIComponent(location)}`);
@@ -135,11 +110,5 @@ export const api = {
     async count()                   { return req('GET', '/notifications/count'); },
     async markRead(id)              { return req('PATCH', `/notifications/${id}/read`, {}); },
     async markAllRead()             { return req('PATCH', '/notifications/mark-all-read', {}); },
-  },
-
-  procurement: {
-    async create(data)        { return req('POST',  '/procurement', data); },
-    async myRequests()        { return req('GET',   '/procurement/my-requests'); },
-    async updateStatus(id, s) { return req('PATCH', `/procurement/${id}/status`, { status: s }); },
   },
 };

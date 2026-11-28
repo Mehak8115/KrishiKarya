@@ -60,38 +60,6 @@ h1,h2,h3,h4{font-family:var(--font-serif);color:var(--forest);margin:0;line-heig
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) h1,:root:not([data-theme="light"]) h2,:root:not([data-theme="light"]) h3,:root:not([data-theme="light"]) h4{color:var(--leaf-2);}
 }
-:root[data-theme="dark"] .brand-name,
-:root[data-theme="dark"] nav.main-nav a.active,
-:root[data-theme="dark"] .nav-dd-panel a:hover,
-:root[data-theme="dark"] .nav-dd-panel a.active,
-:root[data-theme="dark"] .btn-outline,
-:root[data-theme="dark"] .produce-price,
-:root[data-theme="dark"] .stat-box .num,
-:root[data-theme="dark"] .success-msg,
-:root[data-theme="dark"] .notfound .code,
-:root[data-theme="dark"] .modal-tabs button.active{color:var(--leaf-2);}
-:root[data-theme="dark"] .btn-outline{border-color:var(--leaf-2);}
-:root[data-theme="dark"] .brand-mark{background:var(--leaf-2);color:#fff;}
-:root[data-theme="dark"] .stat-box{background:var(--forest-2);}
-:root[data-theme="dark"] .stat-box .num,
-:root[data-theme="dark"] .stat-box .label{color:#fff;}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]) .brand-name,
-  :root:not([data-theme="light"]) nav.main-nav a.active,
-  :root:not([data-theme="light"]) .nav-dd-panel a:hover,
-  :root:not([data-theme="light"]) .nav-dd-panel a.active,
-  :root:not([data-theme="light"]) .btn-outline,
-  :root:not([data-theme="light"]) .produce-price,
-  :root:not([data-theme="light"]) .stat-box .num,
-  :root:not([data-theme="light"]) .success-msg,
-  :root:not([data-theme="light"]) .notfound .code,
-  :root:not([data-theme="light"]) .modal-tabs button.active{color:var(--leaf-2);}
-  :root:not([data-theme="light"]) .btn-outline{border-color:var(--leaf-2);}
-  :root:not([data-theme="light"]) .brand-mark{background:var(--leaf-2);color:#fff;}
-  :root:not([data-theme="light"]) .stat-box{background:var(--forest-2);}
-  :root:not([data-theme="light"]) .stat-box .num,
-  :root:not([data-theme="light"]) .stat-box .label{color:#fff;}
-}
 p{margin:0;}
 .container{max-width:1240px;margin:0 auto;padding:0 32px;}
 @media (max-width:700px){.container{padding:0 18px;}}
@@ -275,6 +243,15 @@ footer.site-footer{background:var(--forest);color:#EAF1E4;padding:56px 0 0;}
 .result-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;}
 .result-title{font-weight:700;font-size:1.05rem;color:var(--ink);}
 .result-badge{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:20px;}
+.quality-grade{display:flex;align-items:center;gap:12px;margin:12px 0;font-weight:700;}
+.quality-grade span{display:grid;place-items:center;width:68px;height:68px;border-radius:16px;font-size:2.5rem;line-height:1;}
+.quality-grade strong{font-size:1rem;}
+.quality-grade-a span{background:#DDF0D8;color:#28611F;}
+.quality-grade-b span{background:#FBEBD0;color:#8A5A0E;}
+.quality-grade-c span{background:#F6DCD5;color:#95311D;}
+:root[data-theme="dark"] .quality-grade-a span{background:#20351D;color:#9BDB8E;}
+:root[data-theme="dark"] .quality-grade-b span{background:#3A2E14;color:#F0C57C;}
+:root[data-theme="dark"] .quality-grade-c span{background:#3A1F19;color:#EF9C86;}
 .badge-good{background:#DDF0D8;color:#28611F;}
 :root[data-theme="dark"] .badge-good{background:#20351D;color:#9BDB8E;}
 .badge-warn{background:#FBEBD0;color:#8A5A0E;}

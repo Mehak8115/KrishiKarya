@@ -17,9 +17,12 @@ export function footerHTML() {
         </div>
         <div class="footer-col">
           <h5>${t('footer_platform')}</h5>
+          <a href="#" onclick="event.preventDefault();go('marketplace')">${t('nav_marketplace')}</a>
           <a href="#" onclick="event.preventDefault();go('ai-disease')">${t('ai_disease')}</a>
           <a href="#" onclick="event.preventDefault();go('ai-ripeness')">${t('ai_ripeness')}</a>
           <a href="#" onclick="event.preventDefault();go('ai-quality')">Quality Grading</a>
+          <a href="#" onclick="event.preventDefault();go('demand-forecast')">Demand Forecast</a>
+          <a href="#" onclick="event.preventDefault();go('farmer-match')">Farmer Matching</a>
         </div>
         <div class="footer-col">
           <h5>${t('footer_company')}</h5>
@@ -30,7 +33,7 @@ export function footerHTML() {
         <div class="footer-col">
           <h5>${t('footer_contact')}</h5>
           <p class="footer-contact-item">${ic('phone')} +91 80 4718 2200</p>
-          <p class="footer-contact-item">${ic('mail')} krishikarya@gmail.com</p>
+          <p class="footer-contact-item">${ic('mail')} hello@krishikarya.in</p>
           <p class="footer-contact-item">${ic('pin')} Pune, Maharashtra</p>
         </div>
       </div>

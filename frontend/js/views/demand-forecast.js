@@ -1,20 +1,22 @@
 import { ic } from '../icons.js';
 import { t } from '../i18n.js';
 
-const API = 'http://localhost:8001/api/v1';
+const API = 'http://localhost:6002/api/v1';
 
 const PRODUCE_LIST = [
-  'tomato','onion','potato','wheat','mango','cauliflower','carrot','chili'
+  'tomato','onion','potato','wheat','rice','mango','banana','carrot','cauliflower','cabbage',
+  'spinach','chili','cucumber','okra','brinjal','grapes','apple','orange','peas','garlic'
 ];
+const CITIES = ['Delhi','Mumbai','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Lucknow','Ahmedabad'];
 
 export function demandForecastView() {
   const state   = window.state;
   const sel     = state.demandProduce || 'tomato';
+  const city    = state.demandCity || 'Delhi';
+  const days    = Number(state.demandDays || 7);
   const loading = state.demandLoading;
   const data    = state.demandData;
   const err     = state.demandError;
-  const location = state.demandLocation || 'Jaipur';
-  const horizon = state.demandHorizon || 30;
 
   const trendColor = data
     ? (data.trend === 'up' ? 'var(--leaf-2)' : data.trend === 'down' ? 'var(--danger)' : 'var(--amber)')
@@ -22,6 +24,7 @@ export function demandForecastView() {
   const trendIcon  = data
     ? (data.trend === 'up' ? '↑' : data.trend === 'down' ? '↓' : '→')
     : '';
+  const totalForecast = data?.forecast.reduce((sum, point) => sum + (point.forecast || 0), 0) || 0;
 
   return `
   <div class="container">
@@ -31,18 +34,22 @@ export function demandForecastView() {
     </div>
 
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:28px;">
-      <label style="font-weight:600;font-size:.9rem;">Crop</label>
-      <input class="field-input" value="${sel}" onchange="setDemandCrop(this.value)" style="max-width:170px;text-transform:capitalize;">
-      <label style="font-weight:600;font-size:.9rem;">Location</label>
-      <input class="field-input" value="${location}" onchange="setDemandLocation(this.value)" style="max-width:170px;">
-      <label style="font-weight:600;font-size:.9rem;">Days</label>
-      <select class="field-input" onchange="setDemandHorizon(this.value)" style="max-width:120px;">
-        ${[7,30,60,90].map(days => `<option value="${days}" ${horizon===days?'selected':''}>${days}</option>`).join('')}
-      </select>
-      <button class="btn btn-primary btn-sm" onclick="loadDemandForecast(window.state.demandProduce)">Generate forecast</button>
+      <label style="font-weight:600;font-size:.9rem;">Select Produce:</label>
       ${PRODUCE_LIST.map(p => `
         <button class="chip ${sel===p?'active':''}" onclick="selectDemandProduce('${p}')" style="text-transform:capitalize;">${p}</button>
       `).join('')}
+    </div>
+    <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin-bottom:24px;">
+      <label style="font-size:.9rem;font-weight:600;">Market / city
+        <select class="field-input" onchange="selectDemandCity(this.value)">
+          ${CITIES.map(value => `<option value="${value}" ${city===value?'selected':''}>${value}</option>`).join('')}
+        </select>
+      </label>
+      <label style="font-size:.9rem;font-weight:600;">Forecast duration
+        <select class="field-input" onchange="selectDemandDays(this.value)">
+          ${[7,14].map(value => `<option value="${value}" ${days===value?'selected':''}>${value} days</option>`).join('')}
+        </select>
+      </label>
     </div>
 
     ${loading ? `
@@ -51,28 +58,27 @@ export function demandForecastView() {
       </div>
     ` : err ? `
       <div class="empty-state"><p style="color:var(--danger);">${err}</p>
-        <p style="margin-top:8px;font-size:.85rem;">Make sure the backend is running on port 8000.</p>
+        <p style="margin-top:8px;font-size:.85rem;">Confirm the backend is running on port 6002 and the forecasting model is trained.</p>
       </div>
     ` : data ? `
       <!-- Summary cards -->
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px;">
         <div class="stat-box">
           <div class="num" style="color:${trendColor};">${trendIcon} ${Math.abs(data.trend_pct)}%</div>
-          <div class="label">Demand trend (6-month)</div>
+          <div class="label">Demand trend (${days}-day)</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" style="font-size:1.4rem;">${Math.round(totalForecast).toLocaleString()}</div>
+          <div class="label">Total next ${days} days (${data.unit})</div>
         </div>
         <div class="stat-box">
           <div class="num" style="font-size:1.4rem;">${data.forecast[0]?.forecast ?? '—'}</div>
-          <div class="num" style="font-size:1.4rem;">${data.total_forecast ?? data.forecast[0]?.forecast ?? '—'}</div>
-          <div class="label">Forecast total (${data.unit})</div>
-        </div>
-        <div class="stat-box">
-          <div class="num" style="font-size:1.4rem;">${data.history[data.history.length-1]?.actual ?? '—'}</div>
-          <div class="num" style="font-size:1.1rem;">No historical actual</div>
-          <div class="label">Actual data unavailable</div>
+          <div class="label">Tomorrow (${data.unit})</div>
         </div>
       </div>
 
       <!-- Insight box -->
+      <div class="rec-box" style="margin-bottom:20px;">${data.notice}</div>
       <div class="rec-box" style="margin-bottom:28px;font-size:.95rem;">
         ${ic('sparkle')} <strong>AI Insight:</strong> ${data.insight}
       </div>
@@ -155,30 +161,20 @@ function renderBarChart(data) {
 }
 
 /* ── called from app.js ── */
-export async function loadDemandForecast(produce) {
+export async function loadDemandForecast(produce, city = window.state.demandCity || 'Delhi', days = window.state.demandDays || 7) {
   window.state.demandLoading = true;
   window.state.demandError   = null;
   window.state.demandData    = null;
   window.render();
 
   try {
-    const res = await fetch(`${API}/ai/demand-forecast`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ crop: produce, location: window.state.demandLocation || 'Jaipur', horizon_days: window.state.demandHorizon || 30 }),
-    });
-    if (!res.ok) throw new Error('API error ' + res.status);
-    const result = await res.json();
-    window.state.demandData = {
-      produce: result.crop,
-      unit: result.unit,
-      history: [],
-      forecast: result.daily.map(point => ({date: point.date, forecast: point.predicted_demand})),
-      trend: 'stable',
-      trend_pct: 0,
-      total_forecast: result.predicted_demand,
-      insight: `${result.crop} demand in ${result.location} is forecast at ${result.predicted_demand} ${result.unit} for ${result.forecast_period}.`,
-    };
+    const query = new URLSearchParams({ produce, city, days: String(days) });
+    const res = await fetch(`${API}/ai/demand-forecast?${query}`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `API error ${res.status}`);
+    }
+    window.state.demandData = await res.json();
   } catch (e) {
     window.state.demandError = e.message;
   } finally {

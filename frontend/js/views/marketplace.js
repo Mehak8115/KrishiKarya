@@ -1,6 +1,6 @@
 import { ic } from '../icons.js';
 import { t } from '../i18n.js';
-import { PRODUCE, CATEGORIES, LOCATIONS } from '../data.js';
+import { CATEGORIES } from '../data.js';
 
 export function produceCardHTML(p) {
   const lang = window.state.lang;
@@ -27,7 +27,7 @@ export function produceCardHTML(p) {
 function filteredProduce() {
   const f = window.state.marketFilters;
   const lang = window.state.lang;
-  let list = PRODUCE.filter(p => {
+  let list = (window.state.produceListings || []).filter(p => {
     if (f.category !== 'all' && p.category !== f.category) return false;
     if (f.location !== 'all' && p.location !== f.location) return false;
     if (f.grade !== 'all' && p.grade !== f.grade) return false;
@@ -41,7 +41,7 @@ function filteredProduce() {
   if (f.sort === 'price_low') list = list.slice().sort((a,b) => a.price - b.price);
   else if (f.sort === 'price_high') list = list.slice().sort((a,b) => b.price - a.price);
   else if (f.sort === 'grade') list = list.slice().sort((a,b) => a.grade.localeCompare(b.grade));
-  else list = list.slice().sort((a,b) => a.days - b.days);
+  else list = list.slice().sort((a,b) => new Date(b.listedAt) - new Date(a.listedAt));
   return list;
 }
 
@@ -49,6 +49,8 @@ export function marketplaceView() {
   const f = window.state.marketFilters;
   const lang = window.state.lang;
   const list = filteredProduce();
+  const allProduce = window.state.produceListings || [];
+  const locations = [...new Set(allProduce.map(p => p.location))].sort();
 
   return `
   <div class="container">
@@ -75,7 +77,7 @@ export function marketplaceView() {
           <label>${t('location')}</label>
           <select class="field-input" onchange="setMarketFilter('location', this.value)">
             <option value="all" ${f.location==='all'?'selected':''}>${t('all_locations')}</option>
-            ${LOCATIONS.map(l => `<option value="${l}" ${f.location===l?'selected':''}>${l}</option>`).join('')}
+            ${locations.map(l => `<option value="${l}" ${f.location===l?'selected':''}>${l}</option>`).join('')}
           </select>
         </div>
         <div class="field-group">
@@ -97,9 +99,9 @@ export function marketplaceView() {
       </aside>
       <div>
         <div class="results-bar">
-          <div class="results-count">${t('results_showing')} ${list.length} ${t('results_of')} ${PRODUCE.length} ${t('results_listings')}</div>
+          <div class="results-count">${t('results_showing')} ${list.length} ${t('results_of')} ${allProduce.length} ${t('results_listings')}</div>
         </div>
-        ${list.length
+        ${window.state.produceError ? `<div class="empty-state" role="alert">${window.state.produceError}</div>` : window.state.produceLoading ? `<div class="empty-state">Loading current listings…</div>` : list.length
           ? `<div class="market-grid">${list.map(p => produceCardHTML(p)).join('')}</div>`
           : `<div class="empty-state"><h3>${t('no_results_h')}</h3><p>${t('no_results_p')}</p></div>`}
       </div>

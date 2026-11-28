@@ -1,11 +1,10 @@
 import { ic } from '../icons.js';
 import { t } from '../i18n.js';
-import { PRODUCE } from '../data.js';
 
 export function cartView() {
   const lang = window.state.lang;
   const items = window.state.cart.map(c => {
-    const p = PRODUCE.find(pp => pp.id === c.id);
+    const p = (window.state.produceListings || []).find(pp => pp.id === c.id);
     return p ? { ...c, p } : null;
   }).filter(Boolean);
 
@@ -71,8 +70,12 @@ export function cartView() {
         <div class="cart-summary-row"><span>${t('delivery')}</span><span>₹${delivery}</span></div>
         <div class="cart-summary-row"><span>${t('taxes')}</span><span>₹${taxes}</span></div>
         <div class="cart-summary-row total"><span>${t('total')}</span><span>₹${total}</span></div>
-        <button class="btn btn-primary" style="width:100%;margin-top:16px;"
-          onclick="window.showToastGlobal('${t('checkout')} — demo only')">${t('checkout')}</button>
+        <label style="display:block;margin-top:16px;font-size:.84rem;font-weight:600;">Delivery address
+          <textarea id="delivery-address" class="field-input" required rows="3" placeholder="Enter delivery address"></textarea>
+        </label>
+        ${window.state.checkoutError ? `<div role="alert" style="color:var(--danger);margin-top:8px;">${window.state.checkoutError}</div>` : ''}
+        <button class="btn btn-primary" style="width:100%;margin-top:16px;" ${window.state.checkoutLoading?'disabled':''}
+          onclick="checkout()">${window.state.checkoutLoading?'Placing order…':t('checkout')}</button>
       </div>
     </div>
   </div>`;

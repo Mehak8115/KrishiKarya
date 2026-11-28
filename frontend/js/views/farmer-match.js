@@ -1,7 +1,7 @@
 import { ic } from '../icons.js';
 import { t } from '../i18n.js';
 
-const API = 'http://localhost:8001/api/v1';
+const API = 'http://localhost:6002/api/v1';
 
 const PRODUCE_OPTIONS = [
   'tomato','onion','potato','wheat','mango','cauliflower','carrot','chili',
@@ -78,7 +78,7 @@ export function farmerMatchView() {
     ` : err ? `
       <div class="empty-state">
         <p style="color:var(--danger);">${err}</p>
-        <p style="margin-top:8px;font-size:.85rem;">Make sure the backend is running on port 8000.</p>
+        <p style="margin-top:8px;font-size:.85rem;">Make sure the backend is running on port 6002.</p>
       </div>
     ` : result ? `
       <div style="margin-bottom:12px;">

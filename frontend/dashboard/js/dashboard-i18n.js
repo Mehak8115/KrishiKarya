@@ -2,7 +2,6 @@ export const DI18N = {
   en: {
     // Common
     dashboard:"Dashboard", logout:"Log out", settings:"Settings",
-    marketplace:"Marketplace",
     profile:"Profile", notifications:"Notifications", save:"Save Changes",
     cancel:"Cancel", edit:"Edit", delete:"Delete", view:"View",
     add:"Add", search:"Search", filter:"Filter", clear:"Clear",
@@ -111,7 +110,6 @@ export const DI18N = {
   hi: {
     // Common
     dashboard:"डैशबोर्ड", logout:"लॉग आउट", settings:"सेटिंग्स",
-    marketplace:"बाज़ार",
     profile:"प्रोफ़ाइल", notifications:"सूचनाएँ", save:"परिवर्तन सहेजें",
     cancel:"रद्द करें", edit:"संपादित करें", delete:"हटाएँ", view:"देखें",
     add:"जोड़ें", search:"खोजें", filter:"फ़िल्टर", clear:"हटाएँ",

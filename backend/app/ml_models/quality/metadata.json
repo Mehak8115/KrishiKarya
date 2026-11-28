@@ -1,0 +1,23 @@
+{
+  "task": "quality",
+  "num_classes": 12,
+  "class_names": [
+    "Bad_apple",
+    "Bad_banana",
+    "Bad_guava",
+    "Bad_lime",
+    "Bad_orange",
+    "Bad_pomegranate",
+    "Good_apple",
+    "Good_banana",
+    "Good_guava",
+    "Good_lime",
+    "Good_orange",
+    "Good_pomegranate"
+  ],
+  "architecture": "MobileNetV2 transfer learning, input 160x160, batch 16",
+  "epochs": "Phase1=10 (head only) + Phase2=8 (fine-tune last 3 blocks)",
+  "test_samples": 290,
+  "test_accuracy_pct": 82.76,
+  "note": "Good/Bad per fruit; A/B/C is a rule-based probability mapping, not a trained label."
+}

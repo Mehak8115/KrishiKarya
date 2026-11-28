@@ -1,62 +1,103 @@
 import { ic } from '../icons.js';
 import { t } from '../i18n.js';
-import { runAnalysis } from '../data.js';
 
-const API = 'http://localhost:8001/api/v1';
+const API = 'http://localhost:6002/api/v1';
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[char]);
+}
 
 function renderResultCard(result, lang) {
   if (!result) return '';
-  const badgeClass = `badge-${result.badge}`;
+  const badgeClass = `badge-${escapeHTML(result.badge)}`;
+  const summary = `
+    <div class="result-card" role="status">
+      <strong>Produce:</strong> ${result.produce
+        ? `${escapeHTML(result.produce)} (${escapeHTML(result.produceConfidence)}% confidence)`
+        : 'Not confidently identified'}
+      <p>${escapeHTML(result.analysisSummary)}</p>
+    </div>`;
+  if (result.unidentified && result.type !== 'quality') {
+    return `${summary}<div class="results-empty">Couldn't identify produce, upload a clearer photo.</div>`;
+  }
+  if (result.notSupported) {
+    return `${summary}<div class="results-empty">${escapeHTML(result.reason || 'This analysis is not available for the identified produce.')}</div>`;
+  }
 
   if (result.type === 'disease') {
     return `
+    ${summary}
     <div class="result-card">
       <div class="result-top">
         <div class="result-title">${t('disease_status')}</div>
-        <span class="result-badge ${badgeClass}">${result.badgeLabel}</span>
+        <span class="result-badge ${badgeClass}">${escapeHTML(result.badgeLabel)}</span>
       </div>
       <div class="confidence-row">
-        <span style="font-size:.82rem;color:var(--ink-muted)">${t('confidence')}: ${result.confidence}%</span>
+        <span style="font-size:.82rem;color:var(--ink-muted)">${t('confidence')}: ${escapeHTML(result.confidence)}% · ${escapeHTML(result.confidenceLevel)}</span>
         <div class="confidence-bar"><div class="confidence-fill" style="width:${result.confidence}%"></div></div>
       </div>
-      <div class="result-detail-row"><span>${t('disease_name')}</span><span>${result.issue}</span></div>
-      <div class="result-detail-row"><span>${t('severity')}</span><span>${result.severity}</span></div>
-      <div class="rec-box"><strong>${t('recommendation')}:</strong> ${result.rec}</div>
+      <div class="result-detail-row"><span>Disease / detected class</span><span>${escapeHTML(result.issue)}</span></div>
+      <div class="result-detail-row"><span>Affected part</span><span>${escapeHTML(result.affectedPart)}</span></div>
+      <div class="result-detail-row"><span>Reason</span><span>${escapeHTML(result.reason)}</span></div>
+      <div class="result-detail-row"><span>${t('severity')}</span><span>${escapeHTML(result.severity)}</span></div>
+      <div class="result-detail-row"><span>Spread risk</span><span>${escapeHTML(result.spreadRisk)}</span></div>
+      <div class="rec-box"><strong>${t('recommendation')}:</strong> ${escapeHTML(result.suggestion)}</div>
     </div>`;
   }
 
   if (result.type === 'ripeness') {
     return `
+    ${summary}
     <div class="result-card">
       <div class="result-top">
         <div class="result-title">${t('ripeness_stage')}</div>
-        <span class="result-badge ${badgeClass}">${result.badgeLabel}</span>
+        <span class="result-badge ${badgeClass}">${escapeHTML(result.badgeLabel)}</span>
       </div>
       <div class="confidence-row">
-        <span style="font-size:.82rem;color:var(--ink-muted)">${t('confidence')}: ${result.confidence}%</span>
+        <span style="font-size:.82rem;color:var(--ink-muted)">${t('confidence')}: ${escapeHTML(result.confidence)}% · ${escapeHTML(result.confidenceLevel)}</span>
         <div class="confidence-bar"><div class="confidence-fill" style="width:${result.confidence}%"></div></div>
       </div>
-      <div class="result-detail-row"><span>${t('days_window')}</span><span>${result.window}</span></div>
-      <div class="result-detail-row"><span>${t('sugar_est')}</span><span>${result.sugar}</span></div>
-      <div class="rec-box"><strong>${t('recommendation')}:</strong> ${result.rec}</div>
+      <div class="result-detail-row"><span>Stage</span><span>${escapeHTML(result.stage)}</span></div>
+      <div class="result-detail-row"><span>Ripe</span><span>${escapeHTML(result.stageScores.ripe)}%</span></div>
+      <div class="result-detail-row"><span>Underripe</span><span>${escapeHTML(result.stageScores.underripe)}%</span></div>
+      <div class="result-detail-row"><span>Overripe</span><span>${escapeHTML(result.stageScores.overripe)}%</span></div>
+      <div class="result-detail-row"><span>Optimal sale window</span><span>${escapeHTML(result.optimalWindow)}</span></div>
+      <div class="rec-box"><strong>${t('recommendation')}:</strong> ${escapeHTML(result.suggestion)}</div>
     </div>`;
   }
 
   // quality
+  const gradeClass = `quality-grade-${String(result.grade || 'b').toLowerCase()}`;
   return `
+  ${summary}
   <div class="result-card">
     <div class="result-top">
-      <div class="result-title">${t('grade_result')}: ${result.grade}</div>
-      <span class="result-badge ${badgeClass}">${result.badgeLabel}</span>
+      <div class="result-title">Quality Grade</div>
+      <span class="result-badge ${badgeClass}">${escapeHTML(result.badgeLabel)}</span>
+    </div>
+    <div class="quality-grade ${gradeClass}" aria-label="Grade ${escapeHTML(result.grade || 'B')}">
+      <span>${escapeHTML(result.grade || 'B')}</span>
+      <strong>Grade ${escapeHTML(result.grade || 'B')}</strong>
     </div>
     <div class="confidence-row">
-      <span style="font-size:.82rem;color:var(--ink-muted)">${t('confidence')}: ${result.confidence}%</span>
+      <span style="font-size:.82rem;color:var(--ink-muted)">${t('confidence')}: ${escapeHTML(result.confidence)}% · ${escapeHTML(result.confidenceLevel)}</span>
       <div class="confidence-bar"><div class="confidence-fill" style="width:${result.confidence}%"></div></div>
     </div>
-    <div class="result-detail-row"><span>${t('size_uniformity')}</span><span>${result.size}</span></div>
-    <div class="result-detail-row"><span>${t('surface_quality')}</span><span>${result.surface}</span></div>
-    <div class="result-detail-row"><span>${t('est_price')}</span><span>${result.price}</span></div>
-    <div class="rec-box"><strong>${t('recommendation')}:</strong> ${result.rec}</div>
+    <div class="result-detail-row"><span>Estimated defect likelihood</span><span>${result.blemishPercentage == null ? 'Not available' : `${escapeHTML(result.blemishPercentage)}%`}</span></div>
+    <div class="result-detail-row"><span>Measurement note</span><span>${escapeHTML(result.blemishMeasurement)}</span></div>
+    <div class="result-detail-row"><span>Colour uniformity</span><span>${escapeHTML(result.colourUniformity)}</span></div>
+    <div class="result-detail-row"><span>Market tier</span><span>${escapeHTML(result.marketTier)}</span></div>
+    <div class="result-detail-row"><span>${t('size_uniformity')}</span><span>${escapeHTML(result.sizeUniformity)}</span></div>
+    <div class="result-detail-row"><span>Visible damage</span><span>${escapeHTML(result.visibleDamage)}</span></div>
+    <div class="result-detail-row"><span>Good / poor quality cues</span><span>${escapeHTML(result.goodProbability)}% / ${escapeHTML(result.badProbability)}%</span></div>
+    <div class="result-detail-row"><span>${t('est_price')}</span><span>${escapeHTML(result.estimatedMarketPrice)}</span></div>
+    <div class="rec-box"><strong>${t('recommendation')}:</strong> ${escapeHTML(result.suggestion)}<br><small>${escapeHTML(result.reason)}</small></div>
   </div>`;
 }
 
@@ -88,6 +129,8 @@ export function aiToolView(tool) {
         ${history.map(h => `<img class="history-thumb ${h.id===current.id?'active':''}" src="${h.thumb}" onclick="selectHistory('${tool}','${h.id}')" alt="history">`).join('')}
       </div>`;
     }
+  } else if (current && current.error) {
+    resultsInner = `<div class="results-empty" role="alert">${escapeHTML(current.error)}</div>`;
   } else {
     resultsInner = `<div class="results-empty">
       <p style="margin-bottom:6px;font-weight:600;color:var(--ink);">${t('no_analyses')}</p>
@@ -132,7 +175,7 @@ export function fileToDataUrl(file) {
   });
 }
 
-/* ── processFile: tries backend API first, falls back to local mock ── */
+/* ── Send the image to the backend; never substitute a mock prediction. ── */
 export async function processFile(file, tool) {
   if (!file) return;
   if (!file.type.match(/image\/(png|jpeg)/)) {
@@ -154,43 +197,61 @@ export async function processFile(file, tool) {
   try {
     // Try real backend API
     const formData = new FormData();
-    const endpoint = tool === 'quality' ? '/ai/quality-grading' : '/ai/analyze';
-    formData.append(tool === 'quality' ? 'image' : 'file', file);
-    if (tool !== 'quality') formData.append('tool', tool);
+    formData.append('file', file);
+    const headers = {};
+    if (window.state.token) headers.Authorization = `Bearer ${window.state.token}`;
+    const resp = await fetch(`${API}/ai/analyze-all`, { method: 'POST', headers, body: formData });
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(body.detail || `Analysis failed (HTTP ${resp.status})`);
+    }
 
-    const resp = await fetch(`${API}${endpoint}`, { method: 'POST', body: formData });
-    if (!resp.ok) throw new Error('API error');
-
-    const apiResult = await resp.json();
+    const analysis = await resp.json();
+    const apiResult = analysis.results?.[tool];
+    const detail = apiResult?.detail || {};
+    const produce = analysis.produce || {};
 
     // Normalise API response to match local result shape
-    const result = tool === 'quality' ? {
-      type: 'quality',
-      grade: apiResult.grade,
-      badge: apiResult.grade === 'A' ? 'good' : apiResult.grade === 'B' ? 'warn' : 'bad',
-      badgeLabel: `Grade ${apiResult.grade}`,
-      confidence: Math.round(apiResult.confidence * 100),
-      size: `Quality score ${apiResult.quality_score.toFixed(1)}/100`,
-      surface: apiResult.defects.length ? apiResult.defects.join(', ') : 'No defects detected',
-      price: apiResult.estimated_price || 'Market-linked',
-      modelVersion: apiResult.model_version,
-      rec: apiResult.defects.length
-        ? 'Sort or inspect the listed defects before dispatch.'
-        : 'Premium quality detected. Suitable for organised retail.',
-    } : {
+    const result = {
       type:       tool,
-      badge:      apiResult.badge,
-      badgeLabel: apiResult.badge_label,
-      confidence: apiResult.confidence,
-      rec:        apiResult.recommendation,
+      badge:      apiResult?.badge || 'warn',
+      badgeLabel: apiResult?.badge_label || 'Unavailable',
+      confidence: apiResult?.confidence || 0,
+      confidenceLevel: detail.confidence_level || 'Uncertain',
+      produce: produce.name || null,
+      produceConfidence: produce.confidence ?? detail.produce_confidence ?? 0,
+      analysisSummary: analysis.summary,
+      unidentified: !produce.identified || detail.unidentified,
+      notSupported: !apiResult || detail.not_supported,
+      reason: detail.reason || apiResult?.recommendation,
       // tool-specific fields
-      ...(tool === 'disease'  ? { issue: apiResult.detail.issue,   severity: apiResult.detail.severity } : {}),
-      ...(tool === 'ripeness' ? { window: apiResult.detail.window, sugar: apiResult.detail.sugar } : {}),
+      ...(tool === 'disease'  ? {
+        issue: detail.disease_name,
+        affectedPart: detail.affected_part,
+        reason: detail.reason,
+        severity: detail.severity,
+        spreadRisk: detail.spread_risk,
+        suggestion: detail.suggestion,
+      } : {}),
+      ...(tool === 'ripeness' ? {
+        stage: detail.stage,
+        stageScores: detail.stage_scores,
+        optimalWindow: detail.estimated_optimal_window,
+        suggestion: detail.suggestion,
+      } : {}),
       ...(tool === 'quality'  ? {
-        grade:   apiResult.status,
-        size:    apiResult.detail.size,
-        surface: apiResult.detail.surface,
-        price:   apiResult.detail.price,
+        grade: detail.grade,
+        blemishPercentage: detail.blemish_percentage,
+        blemishMeasurement: detail.blemish_measurement,
+        colourUniformity: detail.colour_uniformity,
+        sizeUniformity: detail.size_uniformity,
+        visibleDamage: detail.visible_damage,
+        marketTier: detail.market_tier,
+        estimatedMarketPrice: detail.estimated_market_price,
+        goodProbability: detail.good_probability,
+        badProbability: detail.bad_probability,
+        reason: detail.reason,
+        suggestion: detail.suggestion,
       } : {}),
     };
 
@@ -201,16 +262,9 @@ export async function processFile(file, tool) {
     window.state.aiLoading[tool] = false;
     window.render();
 
-  } catch (_) {
-    // Fallback to local mock if backend unreachable
-    setTimeout(() => {
-      const result = runAnalysis(tool, file.name + file.size);
-      const id     = 'a' + Date.now();
-      const entry  = { id, thumb: dataUrl, result };
-      window.state.aiHistory[tool] = [entry, ...window.state.aiHistory[tool]].slice(0, 6);
-      window.state.aiCurrent[tool] = entry;
-      window.state.aiLoading[tool] = false;
-      window.render();
-    }, 800 + Math.random() * 400);
+  } catch (error) {
+    window.state.aiCurrent[tool] = { id: 'a' + Date.now(), thumb: dataUrl, error: error.message };
+    window.state.aiLoading[tool] = false;
+    window.render();
   }
 }

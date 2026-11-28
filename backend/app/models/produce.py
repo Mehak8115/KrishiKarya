@@ -14,6 +14,7 @@ class Produce(Base):
     icon       = Column(String(50), nullable=False, default="leaf")
     category   = Column(SAEnum("vegetable", "fruit", "grain", "spice", "other", name="produce_category"), nullable=False)
     farmer_id  = Column(UUID(as_uuid=True), ForeignKey("farmers.id", ondelete="SET NULL"), nullable=True)
+    owner_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     location   = Column(String(255), nullable=False)
     grade      = Column(SAEnum("A", "B", "C", name="produce_grade"), nullable=False, default="B")
     price      = Column(Numeric(10, 2), nullable=False)

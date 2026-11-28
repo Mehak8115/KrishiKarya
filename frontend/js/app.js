@@ -1,18 +1,20 @@
 import { headerHTML } from './components/header.js';
 import { footerHTML } from './components/footer.js';
-import {
-  loginModalHTML, searchOverlayHTML,
-  apiLogin, apiSendOTP, apiVerifyOTPRegister, apiForgotPassword, apiResetPassword
-} from './components/modal.js';
+import { loginModalHTML, searchOverlayHTML, apiLogin, apiRegister } from './components/modal.js';
 import { showToast } from './components/toast.js';
 import { homeView } from './views/home.js';
+import { marketplaceView } from './views/marketplace.js';
 import { aiToolView, processFile } from './views/ai-tool.js';
+import { cartView } from './views/cart.js';
 import { howItWorksView } from './views/how-it-works.js';
 import { aboutView } from './views/about.js';
 import { contactView } from './views/contact.js';
 import { notFoundView } from './views/not-found.js';
-import { demandForecastView } from './views/demand-forecast.js';
+import { demandForecastView, loadDemandForecast } from './views/demand-forecast.js';
+import { farmerMatchView, loadFarmerMatch } from './views/farmer-match.js';
 import { t } from './i18n.js';
+
+const API = 'http://localhost:6002/api/v1';
 
 /* =========================================================
    Global State
@@ -23,32 +25,76 @@ window.state = {
   mobileNavOpen: false,
   loginOpen: false,
   loginTab: 'farmer',
+  authMode: 'login',          // 'login' | 'register'
   searchOpen: false,
-  authStep: 'login',   // 'login'|'register-form'|'otp-verify'|'forgot'|'reset-verify'
-  pendingReg: null,
-  resetEmail: null,
 
   // Auth
-  user:  JSON.parse(localStorage.getItem('kk_user')  || 'null'),
+  user: JSON.parse(localStorage.getItem('kk_user') || 'null'),
   token: localStorage.getItem('kk_token') || null,
 
-  // Cart (kept for main site header badge only — actual cart is in retailer dashboard)
   cart: JSON.parse(localStorage.getItem('kk_cart') || '[]'),
+  produceListings: [],
+  produceLoading: false,
+  produceError: null,
+  produceLoaded: false,
+  checkoutLoading: false,
+  checkoutError: null,
+  marketFilters: { q:'', category:'all', location:'all', grade:'all', sort:'newest' },
 
-  // AI state for public tool pages
   aiCurrent:  { disease:null, ripeness:null, quality:null },
   aiLoading:  { disease:false, ripeness:false, quality:false },
   aiHistory:  { disease:[], ripeness:[], quality:[] },
+
+  // Demand forecast
   demandProduce: 'tomato',
-  demandLocation: 'Jaipur',
-  demandHorizon: 30,
-  demandData: null,
+  demandCity: 'Delhi',
+  demandDays: 7,
   demandLoading: false,
+  demandData: null,
   demandError: null,
+
+  // Farmer match
+  matchFilters: { produce:'tomato', qty:500, grade:'B', location:'all' },
+  matchLoading: false,
+  matchResult:  null,
+  matchError:   null,
 };
 
-function saveCart() { localStorage.setItem('kk_cart', JSON.stringify(window.state.cart)); }
-function saveAuth() {
+function saveCart()  { localStorage.setItem('kk_cart',  JSON.stringify(window.state.cart)); }
+
+async function loadProduceListings() {
+  window.state.produceLoading = true;
+  window.state.produceError = null;
+  try {
+    const response = await fetch(`${API}/produce?limit=200`);
+    if (!response.ok) throw new Error(`Could not load produce listings (HTTP ${response.status})`);
+    const rows = await response.json();
+    window.state.produceListings = rows.map(row => ({
+      id: row.id,
+      name: { en: row.name_en, hi: row.name_hi || row.name_en },
+      icon: row.icon || 'leaf',
+      category: row.category,
+      farmer: 'Farm partner',
+      farmerId: row.farmer_id,
+      location: row.location,
+      grade: row.grade,
+      price: Number(row.price),
+      unit: row.unit,
+      stockKg: Number(row.stock_kg),
+      listedAt: row.listed_at,
+    }));
+    window.state.produceLoaded = true;
+    window.state.cart = window.state.cart.filter(item =>
+      window.state.produceListings.some(produce => produce.id === item.id)
+    );
+    saveCart();
+  } catch (error) {
+    window.state.produceError = error.message;
+  } finally {
+    window.state.produceLoading = false;
+  }
+}
+function saveAuth()  {
   if (window.state.token) {
     localStorage.setItem('kk_token', window.state.token);
     localStorage.setItem('kk_user',  JSON.stringify(window.state.user));
@@ -62,14 +108,17 @@ function saveAuth() {
    Render
    ========================================================= */
 function getViewHTML(page) {
-  if (page === 'home')          return homeView();
-  if (page === 'ai-disease')    return aiToolView('disease');
-  if (page === 'ai-ripeness')   return aiToolView('ripeness');
-  if (page === 'ai-quality')    return aiToolView('quality');
-  if (page === 'demand-forecast') return demandForecastView();
-  if (page === 'how-it-works')  return howItWorksView();
-  if (page === 'about')         return aboutView();
-  if (page === 'contact')       return contactView();
+  if (page === 'home')             return homeView();
+  if (page === 'marketplace')      return marketplaceView();
+  if (page === 'ai-disease')       return aiToolView('disease');
+  if (page === 'ai-ripeness')      return aiToolView('ripeness');
+  if (page === 'ai-quality')       return aiToolView('quality');
+  if (page === 'cart')             return cartView();
+  if (page === 'how-it-works')     return howItWorksView();
+  if (page === 'about')            return aboutView();
+  if (page === 'contact')          return contactView();
+  if (page === 'demand-forecast')  return demandForecastView();
+  if (page === 'farmer-match')     return farmerMatchView();
   return notFoundView();
 }
 
@@ -95,14 +144,17 @@ window.render = render;
    Router
    ========================================================= */
 const ROUTE_MAP = {
-  '/home':         'home',
-  '/ai-disease':   'ai-disease',
-  '/ai-ripeness':  'ai-ripeness',
-  '/ai-quality':   'ai-quality',
+  '/home':            'home',
+  '/marketplace':     'marketplace',
+  '/ai-disease':      'ai-disease',
+  '/ai-ripeness':     'ai-ripeness',
+  '/ai-quality':      'ai-quality',
+  '/cart':            'cart',
+  '/how-it-works':    'how-it-works',
+  '/about':           'about',
+  '/contact':         'contact',
   '/demand-forecast': 'demand-forecast',
-  '/how-it-works': 'how-it-works',
-  '/about':        'about',
-  '/contact':      'contact',
+  '/farmer-match':    'farmer-match',
 };
 
 function routeFromHash() {
@@ -114,41 +166,14 @@ window.go = function(page) {
   window.state.page = page;
   window.state.mobileNavOpen = false;
   history.pushState(null, '', '#/' + page);
-  render();
-};
-
-window.setDemandCrop = function(crop) {
-  window.state.demandProduce = crop.trim() || 'tomato';
-};
-window.setDemandLocation = function(location) {
-  window.state.demandLocation = location.trim() || 'Jaipur';
-};
-window.setDemandHorizon = function(days) {
-  window.state.demandHorizon = Number(days) || 30;
-};
-window.selectDemandProduce = function(crop) {
-  window.state.demandProduce = crop;
-  window.loadPublicDemandForecast(crop);
-};
-window.loadPublicDemandForecast = async function(crop) {
-  window.state.demandLoading = true;
-  window.state.demandError = null;
-  render();
-  try {
-    const response = await fetch('http://localhost:8001/api/v1/ai/demand-forecast', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ crop, location: window.state.demandLocation, horizon_days: window.state.demandHorizon }),
-    });
-    if (!response.ok) throw new Error((await response.json()).detail || `API error ${response.status}`);
-    const result = await response.json();
-    window.state.demandData = {
-      produce: result.crop, unit: result.unit, history: [],
-      forecast: result.daily.map(point => ({ date: point.date, forecast: point.predicted_demand })),
-      trend: 'stable', trend_pct: 0, total_forecast: result.predicted_demand,
-      insight: `${result.crop} demand in ${result.location} is forecast at ${result.predicted_demand} ${result.unit} for ${result.forecast_period}.`,
-    };
-  } catch (error) { window.state.demandError = error.message; }
-  window.state.demandLoading = false;
+  if ((page === 'marketplace' || page === 'home') && !window.state.produceLoaded && !window.state.produceLoading) {
+    loadProduceListings().then(render);
+  }
+  // Auto-load demand data on first visit
+  if (page === 'demand-forecast' && !window.state.demandData && !window.state.demandLoading) {
+    loadDemandForecast(window.state.demandProduce);
+    return;
+  }
   render();
 };
 
@@ -181,186 +206,87 @@ window.openSearch = function() {
   render();
   setTimeout(() => document.getElementById('searchInput')?.focus(), 30);
 };
-window.closeSearch = function() { window.state.searchOpen = false; render(); };
+window.closeSearch  = function() { window.state.searchOpen = false; render(); };
 window.handleSearchBgClick = function(e) { if (e.target === e.currentTarget) window.closeSearch(); };
 window.submitSearch = function(e) {
   e.preventDefault();
+  const val = document.getElementById('searchInput')?.value.trim() || '';
   window.closeSearch();
-  // Redirect to dashboard marketplace if logged in, else to about
-  if (window.state.token) {
-    window.location.href = 'dashboard/index.html';
-  } else {
-    go('about');
-  }
+  window.state.marketFilters.q = val;
+  go('marketplace');
 };
 
 /* =========================================================
-   Auth modal
+   Auth modal actions
    ========================================================= */
-window.openLogin  = function() {
-  window.state.loginOpen = true;
-  window.state.authStep  = 'login';
-  render();
-};
+window.openLogin  = function() { window.state.loginOpen = true; window.state.authMode = 'login'; render(); };
 window.closeLogin = function() { window.state.loginOpen = false; render(); };
 window.handleModalBgClick = function(e) { if (e.target === e.currentTarget) window.closeLogin(); };
-window.setLoginTab = function(tab)  { window.state.loginTab = tab; render(); };
-window.setAuthStep = function(step) {
-  window.state.authStep = step;
-  render();
-  setTimeout(() => document.querySelector('.modal-box input')?.focus(), 50);
-};
+window.setLoginTab  = function(tab)  { window.state.loginTab  = tab;  render(); };
+window.setAuthMode  = function(mode) { window.state.authMode  = mode; render(); };
 
-function _authError(msg) {
+function _setAuthError(msg) {
   const el = document.getElementById('auth-error');
   if (!el) return;
   el.textContent = msg;
   el.style.display = msg ? 'block' : 'none';
 }
-function _authLoading(on, label) {
+function _setAuthLoading(loading) {
   const btn = document.getElementById('auth-submit-btn');
-  if (!btn) return;
-  btn.disabled = on;
-  if (on) btn.textContent = label || 'Please wait…';
+  if (btn) { btn.disabled = loading; btn.textContent = loading ? 'Please wait…' : (window.state.authMode === 'login' ? t('login_btn') : 'Create account'); }
 }
 
-/* ── Login ── */
 window.submitLogin = async function(e) {
   e.preventDefault();
   const email    = document.getElementById('auth-email')?.value.trim();
   const password = document.getElementById('auth-password')?.value;
   if (!email || !password) return;
-  _authError('');
-  _authLoading(true, 'Signing in…');
+
+  _setAuthError('');
+  _setAuthLoading(true);
   try {
-    const data    = await apiLogin(email, password);
-    const payload = JSON.parse(atob(data.access_token.split('.')[1]));
+    const data = await apiLogin(email, password);
+    const payload   = JSON.parse(atob(data.access_token.split('.')[1]));
     window.state.token = data.access_token;
     window.state.user  = { id: payload.sub, role: payload.role, name: payload.name || email };
     saveAuth();
     window.closeLogin();
-    showToast(`Welcome back, ${window.state.user.name.split(' ')[0]}! 🌾`);
+    showToast(`Welcome back, ${window.state.user.name || email}!`);
+    // Redirect to dashboard
     setTimeout(() => { window.location.href = 'dashboard/index.html'; }, 500);
-  } catch(err) {
-    _authError(err.message);
-    _authLoading(false);
+  } catch (err) {
+    _setAuthError(err.message);
+    _setAuthLoading(false);
   }
 };
 
-/* ── Register Step 1: Send OTP ── */
-window.submitRegisterSendOTP = async function(e) {
+window.submitRegister = async function(e) {
   e.preventDefault();
   const name     = document.getElementById('reg-name')?.value.trim();
   const email    = document.getElementById('reg-email')?.value.trim();
   const password = document.getElementById('reg-password')?.value;
   const role     = window.state.loginTab;
-  if (!name || !email || !password) return;
-  _authError('');
-  _authLoading(true, 'Sending code…');
-  try {
-    const resp = await apiSendOTP(email, name, role);
-    window.state.pendingReg = { email, full_name: name, role, password };
-    window.setAuthStep('otp-verify');
-    // Try to get OTP from dev endpoint for convenience
-    try {
-      const devR = await fetch(`http://localhost:8001/api/v1/auth/dev-otp?email=${encodeURIComponent(email)}`);
-      if (devR.ok) {
-        const devData = await devR.json();
-        if (devData.otp) {
-          setTimeout(() => {
-            const otpInput = document.getElementById('otp-code');
-            if (otpInput) otpInput.value = devData.otp;
-          }, 100);
-          showToast(`Dev mode: OTP auto-filled (${devData.otp}) 🔑`);
-          return;
-        }
-      }
-    } catch(_) {}
-    showToast(`Verification code sent to ${email} 📧`);
-  } catch(err) {
-    _authError(err.message);
-    _authLoading(false);
-  }
-};
 
-/* ── Register Step 2: Verify OTP ── */
-window.submitVerifyOTP = async function(e) {
-  e.preventDefault();
-  const code    = document.getElementById('otp-code')?.value.trim();
-  const pending = window.state.pendingReg;
-  if (!code || !pending) return;
-  _authError('');
-  _authLoading(true, 'Verifying…');
+  if (!name || !email || !password) return;
+  _setAuthError('');
+  _setAuthLoading(true);
   try {
-    const data    = await apiVerifyOTPRegister(pending.email, code, pending.password, pending.full_name, pending.role);
+    await apiRegister(email, password, name, role);
+    const data    = await apiLogin(email, password);
     const payload = JSON.parse(atob(data.access_token.split('.')[1]));
-    window.state.token      = data.access_token;
-    window.state.user       = { id: payload.sub, role: payload.role, name: payload.name || pending.email };
-    window.state.pendingReg = null;
+    window.state.token = data.access_token;
+    window.state.user  = { id: payload.sub, role: payload.role, name: name };
     saveAuth();
     window.closeLogin();
-    showToast(`Welcome to Krishi Karya, ${pending.full_name}! 🌾`);
-    setTimeout(() => { window.location.href = 'dashboard/index.html'; }, 600);
-  } catch(err) {
-    _authError(err.message);
-    _authLoading(false);
+    showToast(`Welcome to Krishi Karya, ${name}!`);
+    // Redirect to dashboard
+    setTimeout(() => { window.location.href = 'dashboard/index.html'; }, 500);
+  } catch (err) {
+    _setAuthError(err.message);
+    _setAuthLoading(false);
   }
 };
 
-/* ── Resend OTP ── */
-window.resendOTP = async function() {
-  const pending = window.state.pendingReg;
-  if (!pending) return;
-  const btn = document.getElementById('resend-btn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
-  try {
-    await apiSendOTP(pending.email, pending.full_name, pending.role);
-    showToast(`New code sent to ${pending.email}`);
-  } catch(e) {
-    showToast('Could not resend: ' + e.message);
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Resend code'; }
-  }
-};
-
-/* ── Forgot password ── */
-window.submitForgotPassword = async function(e) {
-  e.preventDefault();
-  const email = document.getElementById('forgot-email')?.value.trim();
-  if (!email) return;
-  _authError('');
-  _authLoading(true, 'Sending…');
-  try {
-    await apiForgotPassword(email);
-    window.state.resetEmail = email;
-    window.setAuthStep('reset-verify');
-    showToast(`Reset code sent to ${email}`);
-  } catch(_) {
-    window.state.resetEmail = email;
-    window.setAuthStep('reset-verify');
-  }
-};
-
-/* ── Reset password ── */
-window.submitResetPassword = async function(e) {
-  e.preventDefault();
-  const code     = document.getElementById('reset-otp')?.value.trim();
-  const password = document.getElementById('reset-password')?.value;
-  const email    = window.state.resetEmail;
-  if (!code || !password || !email) return;
-  _authError('');
-  _authLoading(true, 'Resetting…');
-  try {
-    await apiResetPassword(email, code, password);
-    window.setAuthStep('login');
-    showToast('Password reset! Please log in with your new password.');
-  } catch(err) {
-    _authError(err.message);
-    _authLoading(false);
-  }
-};
-
-/* ── Logout ── */
 window.logout = function() {
   window.state.token = null;
   window.state.user  = null;
@@ -370,11 +296,16 @@ window.logout = function() {
 };
 
 /* =========================================================
-   Cart (lightweight, for header badge on main site)
+   Cart actions
    ========================================================= */
 window.addToCart = function(id) {
+  const produce = window.state.produceListings.find(item => item.id === id);
+  if (!produce || produce.stockKg <= 0) {
+    showToast('This listing is no longer available.');
+    return;
+  }
   const existing = window.state.cart.find(c => c.id === id);
-  if (existing) existing.qty += 1;
+  if (existing) existing.qty = Math.min(produce.stockKg, existing.qty + 1);
   else window.state.cart.push({ id, qty: 1 });
   saveCart();
   showToast(t('toast_added_cart'));
@@ -389,13 +320,88 @@ window.removeFromCart = function(id) {
 window.changeQty = function(id, delta) {
   const item = window.state.cart.find(c => c.id === id);
   if (!item) return;
-  item.qty = Math.max(1, item.qty + delta);
+  const produce = window.state.produceListings.find(row => row.id === id);
+  if (!produce) return;
+  item.qty = Math.min(produce.stockKg, Math.max(1, item.qty + delta));
   saveCart();
+  render();
+};
+window.checkout = async function() {
+  if (!window.state.token || !window.state.user) {
+    window.state.checkoutError = 'Sign in as a retailer to place an order.';
+    window.openLogin();
+    return;
+  }
+  if (window.state.user.role !== 'retailer') {
+    window.state.checkoutError = 'Only retailer accounts can place orders.';
+    render();
+    return;
+  }
+  const deliveryAddress = document.getElementById('delivery-address')?.value.trim();
+  if (!deliveryAddress) {
+    window.state.checkoutError = 'Enter a delivery address.';
+    render();
+    return;
+  }
+  let items;
+  try {
+    items = window.state.cart.map(item => {
+      const produce = window.state.produceListings.find(row => row.id === item.id);
+      if (!produce || item.qty > produce.stockKg) {
+        throw new Error('A cart listing has insufficient current stock.');
+      }
+      return { produce_id: item.id, quantity: item.qty };
+    });
+  } catch (error) {
+    window.state.checkoutError = error.message;
+    render();
+    return;
+  }
+  window.state.checkoutLoading = true;
+  window.state.checkoutError = null;
+  render();
+  try {
+    const response = await fetch(`${API}/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${window.state.token}`,
+      },
+      body: JSON.stringify({ items, delivery_address: deliveryAddress }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.detail || `Order failed (HTTP ${response.status})`);
+    window.state.cart = [];
+    saveCart();
+    await loadProduceListings();
+    showToast(`Order placed. Reference: ${String(body.id).slice(-8)}`);
+  } catch (error) {
+    window.state.checkoutError = error.message;
+  } finally {
+    window.state.checkoutLoading = false;
+    render();
+  }
+};
+
+/* =========================================================
+   Marketplace filters
+   ========================================================= */
+window.setMarketFilter = function(key, val) {
+  window.state.marketFilters[key] = val;
+  const root = document.getElementById('app-root');
+  if (root) {
+    const s = window.state;
+    root.innerHTML =
+      headerHTML() + `<main>${getViewHTML(s.page)}</main>` + footerHTML() + loginModalHTML() + searchOverlayHTML();
+  }
+};
+window.clearMarketFilters = function() {
+  window.state.marketFilters = { q:'', category:'all', location:'all', grade:'all', sort:'newest' };
   render();
 };
 
 /* =========================================================
-   AI Tool actions (public pages)
+   AI Tool actions
    ========================================================= */
 window.handleFileInput = function(e, tool) { processFile(e.target.files[0], tool); };
 window.handleDrop = function(e, tool) {
@@ -408,6 +414,38 @@ window.selectHistory = function(tool, id) {
   if (entry) { window.state.aiCurrent[tool] = entry; render(); }
 };
 
+/* =========================================================
+   Global helpers
+   ========================================================= */
+/* =========================================================
+   Demand Forecast actions
+   ========================================================= */
+window.selectDemandProduce = function(produce) {
+  window.state.demandProduce = produce;
+  window.state.demandData    = null;
+  window.state.demandError   = null;
+  loadDemandForecast(produce, window.state.demandCity, window.state.demandDays);
+};
+window.selectDemandCity = function(city) {
+  window.state.demandCity = city;
+  loadDemandForecast(window.state.demandProduce, city, window.state.demandDays);
+};
+window.selectDemandDays = function(days) {
+  window.state.demandDays = Number(days);
+  loadDemandForecast(window.state.demandProduce, window.state.demandCity, window.state.demandDays);
+};
+
+/* =========================================================
+   Farmer Match actions
+   ========================================================= */
+window.updateMatchFilter = function(key, val) {
+  window.state.matchFilters[key] = key === 'qty' ? parseFloat(val) || 100 : val;
+};
+
+window.runFarmerMatch = function() {
+  const f = window.state.matchFilters;
+  loadFarmerMatch(f.produce, f.qty, f.grade, f.location);
+};
 window.showToastGlobal = showToast;
 
 /* =========================================================
@@ -415,5 +453,5 @@ window.showToastGlobal = showToast;
    ========================================================= */
 document.addEventListener('DOMContentLoaded', () => {
   window.state.page = routeFromHash();
-  render();
+  loadProduceListings().then(render);
 });

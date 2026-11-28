@@ -19,6 +19,7 @@ Krishi Karya is an agricultural procurement platform that connects farmers with 
 ├── database/      # PostgreSQL schema, seed data, and setup notes
 ├── datasets/      # Sample inspection assets
 ├── frontend/      # Static web app and dashboards
+├── ml_training/   # Model training scripts, reports, and sample data
 ├── index.html     # Project landing page
 └── index_full.txt
 ```
@@ -116,6 +117,16 @@ All application routes use the `/api/v1` prefix. Interactive, up-to-date endpoin
 - `/notifications` — user notifications
 - `/contact` — contact form submissions
 - `/admin` — administrative functions
+
+## Model training
+
+Training scripts and generated reports are in `ml_training/`. Install the training dependencies from the project directory:
+
+```bash
+pip install -r ml_training/requirements.txt
+```
+
+The training scripts may require crop-image datasets that are not included in this repository. Large dataset ZIP archives were intentionally excluded from the GitHub push; provide the relevant datasets separately when training.
 
 ## Configuration
 

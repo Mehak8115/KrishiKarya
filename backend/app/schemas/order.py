@@ -9,7 +9,7 @@ from typing import Literal
 class OrderItemCreate(BaseModel):
     produce_id: UUID
     quantity: Decimal
-    unit_price: Decimal
+    unit_price: Optional[Decimal] = None
 
 
 class OrderItemOut(BaseModel):

@@ -11,7 +11,6 @@ const FARMER_NAV = [
     { key:'farmer-listings',     label:'myListings' },
     { key:'farmer-availability', label:'updateAvailability' },
   ]},
-  { key:'farmer-marketplace', icon:'🛒', label:'marketplace' },
   { key:'ai-inspection', icon:'🤖', label:'aiInspection', children:[
     { key:'farmer-ai-disease',   label:'diseaseDetection' },
     { key:'farmer-ai-ripeness',  label:'ripenessDetection' },
@@ -31,12 +30,8 @@ const FARMER_NAV = [
   { key:'farmer-settings',     icon:'⚙️', label:'settings' },
 ];
 
-const FARMER_DEMAND_NAV = { key:'farmer-demand', icon:'📊', label:'demandForecast' };
-FARMER_NAV.push(FARMER_DEMAND_NAV);
-
 const RETAILER_NAV = [
   { key:'retailer-dashboard',  icon:'🏠', label:'dashboard' },
-  { key:'retailer-marketplace', icon:'🛒', label:'marketplace' },
   { key:'my-requirements', icon:'📋', label:'myRequirements', children:[
     { key:'retailer-add-req',     label:'addRequirement' },
     { key:'retailer-active-req',  label:'activeRequirements' },

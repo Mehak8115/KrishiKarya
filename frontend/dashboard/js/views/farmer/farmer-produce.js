@@ -1,12 +1,12 @@
 import { dt } from '../../dashboard-i18n.js';
 import { renderTable } from '../../components/table.js';
 import { gradeBadge, statusDot } from '../../components/badges.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 
 export async function farmerListingsView() {
   let items = [];
   let error = '';
-  try { items = await api.produce.list({ limit: 50 }); } catch(e) { error = e.message; }
+  try { items = await api.produce.my(); } catch(e) { error = e.message; }
 
   const columns = [
     { key:'name_en',  label:'Produce' },
