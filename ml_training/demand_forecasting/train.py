@@ -26,10 +26,11 @@ from sklearn.preprocessing import OrdinalEncoder
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
 ROOT      = Path(__file__).resolve().parents[2]
+APP_ROOT  = ROOT if (ROOT / "backend").is_dir() else ROOT / "krishi-karya-website_claude"
 DATA_PATH = Path(__file__).parent / "data" / "synthetic_demand.csv"
 MODEL_DIR = Path(os.environ.get(
     "KK_DEMAND_MODEL_DIR",
-    str(ROOT / "krishi-karya-website_claude" / "backend" / "app" / "ml_models" / "demand_forecasting"),
+    str(APP_ROOT / "backend" / "app" / "ml_models" / "demand_forecasting"),
 ))
 REPORT_DIR = Path(os.environ.get(
     "KK_DEMAND_REPORT_DIR",
@@ -39,7 +40,7 @@ MODEL_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 # ── Load dataset ───────────────────────────────────────────────────────────────
-print("Loading synthetic demand dataset …")
+print("Loading synthetic demand dataset...")
 df = pd.read_csv(DATA_PATH, parse_dates=["date"])
 df.sort_values(["crop", "city", "date"], inplace=True)
 df.reset_index(drop=True, inplace=True)
@@ -98,7 +99,7 @@ gbr = GradientBoostingRegressor(
 pipe = Pipeline([("pre", pre), ("gbr", gbr)])
 
 # ── Train ──────────────────────────────────────────────────────────────────────
-print("\nTraining Gradient Boosting Regressor …")
+print("\nTraining Gradient Boosting Regressor...")
 pipe.fit(X_train, y_train)
 
 # ── Evaluate ───────────────────────────────────────────────────────────────────
@@ -110,7 +111,7 @@ def evaluate(pipe, X, y, label):
     # MAPE: only where actual > 0
     mask = y > 0
     mape = np.mean(np.abs((y[mask] - pred[mask]) / y[mask])) * 100
-    print(f"{label:8s} | MAE={mae:.1f} kg | RMSE={rmse:.1f} kg | R²={r2:.4f} | MAPE={mape:.1f}%")
+    print(f"{label:8s} | MAE={mae:.1f} kg | RMSE={rmse:.1f} kg | R2={r2:.4f} | MAPE={mape:.1f}%")
     return pred, mae, rmse, r2, mape
 
 print()
@@ -123,13 +124,13 @@ baseline_pred = np.full(len(y_test), y_train.mean())
 bl_mae  = mean_absolute_error(y_test, baseline_pred)
 bl_rmse = np.sqrt(mean_squared_error(y_test, baseline_pred))
 bl_r2   = r2_score(y_test, baseline_pred)
-print(f"\nBaseline (mean) | MAE={bl_mae:.1f} | RMSE={bl_rmse:.1f} | R²={bl_r2:.4f}")
+print(f"\nBaseline (mean) | MAE={bl_mae:.1f} | RMSE={bl_rmse:.1f} | R2={bl_r2:.4f}")
 print(f"GBR improvement : MAE -{(bl_mae-te_mae)/bl_mae*100:.1f}%  RMSE -{(bl_rmse-te_rmse)/bl_rmse*100:.1f}%")
 
 # ── Save model ─────────────────────────────────────────────────────────────────
 model_path = MODEL_DIR / "model.joblib"
 joblib.dump(pipe, model_path)
-print(f"\nModel saved → {model_path}")
+print(f"\nModel saved -> {model_path}")
 
 # ── Feature importances ────────────────────────────────────────────────────────
 gbr_model  = pipe.named_steps["gbr"]
@@ -186,12 +187,12 @@ meta = {
     "python_version": sys.version.split()[0],
     "numpy_version": np.__version__,
     "scikit_learn_version": sklearn.__version__,
-    "model_path": str(model_path),
+    "model_path": "backend/app/ml_models/demand_forecasting/model.joblib",
 }
 with open(MODEL_DIR / "metadata.json", "w") as f:
     json.dump(meta, f, indent=2)
 with open(REPORT_DIR / "evaluation_report.json", "w") as f:
     json.dump(meta, f, indent=2)
 
-print(f"\nReports   → {REPORT_DIR}")
+print(f"\nReports   -> {REPORT_DIR}")
 print("DEMAND FORECASTING TRAINING COMPLETE")

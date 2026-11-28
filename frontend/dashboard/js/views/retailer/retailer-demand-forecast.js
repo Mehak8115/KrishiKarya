@@ -6,7 +6,7 @@ import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderLineChart, renderBarChart } from '../../components/charts.js';
 import { renderTable } from '../../components/table.js';
 
-const PRODUCE_OPTIONS = ['tomato','onion','potato','wheat','mango','cauliflower','carrot','chili'];
+const PRODUCE_OPTIONS = ['tomato','onion','potato','wheat','mango','cauliflower','carrot','rice'];
 
 export async function renderRetailerDemandForecast(container) {
   container.innerHTML = `
@@ -104,7 +104,7 @@ async function loadForecast(produce) {
 
     // Data table (last 6 history + 6 forecast)
     const tableData = [
-      ...data.history.slice(-6).map(p => ({ period: p.date, type: 'Actual', value: `${p.actual || 0} ${data.unit}` })),
+      ...data.history.slice(-6).map(p => ({ period: p.date, type: 'Reference', value: `${p.actual || 0} ${data.unit}` })),
       ...data.forecast.map(p => ({ period: p.date + ' ★', type: 'Forecast', value: `${p.forecast || 0} ${data.unit}` })),
     ];
     renderTable(document.getElementById('forecast-table'), [

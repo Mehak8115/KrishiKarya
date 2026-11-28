@@ -5,7 +5,7 @@ const API = 'http://localhost:6002/api/v1';
 
 const PRODUCE_LIST = [
   'tomato','onion','potato','wheat','rice','mango','banana','carrot','cauliflower','cabbage',
-  'spinach','chili','cucumber','okra','brinjal','grapes','apple','orange','peas','garlic'
+  'spinach','corn','sugarcane','turmeric','ginger','grapes','apple','orange','peas','garlic'
 ];
 const CITIES = ['Delhi','Mumbai','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Lucknow','Ahmedabad'];
 
@@ -97,7 +97,7 @@ export function demandForecastView() {
           <thead>
             <tr style="background:var(--cream-alt);">
               <th style="text-align:left;padding:12px 16px;font-size:.78rem;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line);">Month</th>
-              <th style="text-align:right;padding:12px 16px;font-size:.78rem;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line);">Actual (${data.unit})</th>
+              <th style="text-align:right;padding:12px 16px;font-size:.78rem;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line);">Reference (${data.unit})</th>
               <th style="text-align:right;padding:12px 16px;font-size:.78rem;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line);">Forecast (${data.unit})</th>
               <th style="text-align:left;padding:12px 16px;font-size:.78rem;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line);">Type</th>
             </tr>
@@ -110,7 +110,7 @@ export function demandForecastView() {
                 <td style="padding:11px 16px;font-size:.9rem;text-align:right;color:var(--leaf-2);font-weight:${row.forecast?'600':'400'}">${row.forecast ?? '—'}</td>
                 <td style="padding:11px 16px;">
                   <span style="font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:20px;${row.forecast ? 'background:#EAF9F0;color:#1d7a3c;' : 'background:var(--cream-alt);color:var(--ink-muted);'}">
-                    ${row.forecast ? 'Forecast' : 'Actual'}
+                    ${row.forecast ? 'Forecast' : 'Reference'}
                   </span>
                 </td>
               </tr>
@@ -154,7 +154,7 @@ function renderBarChart(data) {
     ${bars}
     <!-- Legend -->
     <rect x="0" y="${chartH+28}" width="12" height="10" fill="#1F4A2C" rx="2"/>
-    <text x="16" y="${chartH+37}" font-size="10" fill="var(--ink-muted)">Actual</text>
+    <text x="16" y="${chartH+37}" font-size="10" fill="var(--ink-muted)">Reference</text>
     <rect x="70" y="${chartH+28}" width="12" height="10" fill="#7FBF7A" rx="2" opacity="0.75"/>
     <text x="86" y="${chartH+37}" font-size="10" fill="var(--ink-muted)">Forecast</text>
   </svg>`;

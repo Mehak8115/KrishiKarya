@@ -1006,13 +1006,16 @@ class AIModelRegistry:
 
         history = series["target_demand_kg"].astype(float).tolist()
         last_row  = series.iloc[-1]
-        last_date = pd.Timestamp(last_row["date"])
+        source_last_date = pd.Timestamp(last_row["date"])
+        today = pd.Timestamp.now().normalize()
+        date_shift = today - source_last_date
+        last_date = today
         forecasts = []
         exo = last_row.to_dict()
 
         for offset in range(1, days + 1):
             date = last_date + pd.Timedelta(days=offset)
-            seasonal_price_factor = 0.98 if int(last_row["month"]) == date.month else 1.02
+            seasonal_price_factor = 0.98 if today.month == date.month else 1.02
             features = {
                 "crop":               crop,
                 "city":               city,
@@ -1044,7 +1047,7 @@ class AIModelRegistry:
 
         historical_rows = [
             {
-                "date":     pd.Timestamp(row["date"]).strftime("%Y-%m-%d"),
+                "date":     (pd.Timestamp(row["date"]) + date_shift).strftime("%Y-%m-%d"),
                 "actual":   round(float(row["target_demand_kg"]), 2),
                 "forecast": None,
             }
@@ -1054,6 +1057,7 @@ class AIModelRegistry:
         end_avg   = float(np.mean([r["forecast"] for r in forecasts[-min(7, days):]]))
         trend_pct = ((end_avg - first_avg) / first_avg * 100) if first_avg else 0.0
         trend     = "up" if trend_pct > 2 else ("down" if trend_pct < -2 else "stable")
+        trend_word = {"up": "increase", "down": "decrease", "stable": "remain stable"}[trend]
 
         return {
             "produce":   crop.title(),
@@ -1064,12 +1068,12 @@ class AIModelRegistry:
             "trend":     trend,
             "trend_pct": round(trend_pct, 1),
             "insight": (
-                f"Experimental synthetic-data forecast for {crop.title()} in {city}; "
-                f"expected daily demand is {trend} over the next {days} days."
+                f"Demand for {crop.title()} in {city} is expected to "
+                f"{trend_word} over the next {days} days."
             ),
             "notice":  (
-                "Experimental only: trained on synthetic data. "
-                "Use as an indicative guide only."
+                "Forecasts are model estimates, not live market readings. "
+                "Check current local market data before making decisions."
             ),
             "dataset": "synthetic",
         }

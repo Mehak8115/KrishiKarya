@@ -4,7 +4,7 @@ import { renderBarChart } from '../../components/charts.js';
 
 const PRODUCE_LIST = [
   'tomato','onion','potato','wheat','rice','mango','banana','carrot','cauliflower','cabbage',
-  'spinach','chili','cucumber','okra','brinjal','grapes','apple','orange','peas','garlic',
+  'spinach','corn','sugarcane','turmeric','ginger','grapes','apple','orange','peas','garlic',
 ];
 const CITIES = ['Delhi','Mumbai','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Lucknow','Ahmedabad'];
 
@@ -41,7 +41,7 @@ export async function retailerDemandView() {
         <td>${row.date}</td>
         <td style="text-align:right;">${row.actual ?? '—'}</td>
         <td style="text-align:right;color:var(--kk-green-fresh);font-weight:${row.forecast?'600':'400'}">${row.forecast ?? '—'}</td>
-        <td><span class="kk-badge ${row.forecast?'active':'confirmed'}">${row.forecast?'Forecast':'Actual'}</span></td>
+        <td><span class="kk-badge ${row.forecast?'active':'confirmed'}">${row.forecast?'Forecast':'Reference'}</span></td>
       </tr>`).join('');
 
     content = `
@@ -62,7 +62,7 @@ export async function retailerDemandView() {
         <div class="card-label">Tomorrow (${data.unit})</div>
       </div>
     </div>
-    <div class="kk-error-box kk-mb">${data.notice}</div>
+    <div class="kk-rec-box kk-mb">${data.notice}</div>
     <div class="kk-rec-box kk-mb">💡 <strong>AI Insight:</strong> ${data.insight}</div>
     <div class="kk-panel kk-mb">
       <div class="kk-panel-header"><h2>📊 ${data.produce} — History &amp; Forecast (${data.unit})</h2></div>
@@ -70,7 +70,7 @@ export async function retailerDemandView() {
         ${renderBarChart(chartData, {
           height: 180, color: '#1B5E20', forecastColor: '#81C784',
           showLegend: true,
-          legendItems: [{ color:'#1B5E20', label:'Actual' }, { color:'#81C784', label:'Forecast' }],
+          legendItems: [{ color:'#1B5E20', label:'Reference' }, { color:'#81C784', label:'Forecast' }],
         })}
       </div>
     </div>
@@ -80,7 +80,7 @@ export async function retailerDemandView() {
         <div class="kk-table-wrap">
           <table class="kk-table">
             <thead><tr>
-              <th>Date</th><th style="text-align:right">Actual (${data.unit})</th>
+              <th>Date</th><th style="text-align:right">Reference (${data.unit})</th>
               <th style="text-align:right">Forecast (${data.unit})</th><th>Type</th>
             </tr></thead>
             <tbody>${tableRows}</tbody>
@@ -96,7 +96,7 @@ export async function retailerDemandView() {
   return `
   <div class="kk-page-header">
     <h1>📊 ${dt('demandForecast')}</h1>
-    <p>Daily experimental demand predictions trained from generated synthetic data.</p>
+    <p>Daily demand forecasts for selected crops and markets.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">${chipRow}</div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;align-items:end;">
