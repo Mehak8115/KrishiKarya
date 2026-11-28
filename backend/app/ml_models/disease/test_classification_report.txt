@@ -1,0 +1,81 @@
+Test Accuracy: 45.39%
+
+                                                precision    recall  f1-score   support
+
+                                Apple__Healthy       0.60      0.80      0.69        15
+                                 Apple__Rotten       0.80      0.53      0.64        15
+                              Apple__black_rot       1.00      0.80      0.89        15
+                                   Apple__rust       0.80      0.53      0.64        15
+                                   Apple__scab       0.52      0.73      0.61        15
+                               Banana__Healthy       1.00      0.73      0.85        15
+                                Banana__Rotten       0.62      1.00      0.77        15
+                           Bellpepper__Healthy       0.67      0.93      0.78        15
+                            Bellpepper__Rotten       0.64      0.47      0.54        15
+                            Corn___Common_Rust       0.58      0.47      0.52        15
+                         Corn___Gray_Leaf_Spot       0.23      0.20      0.21        15
+                                Corn___Healthy       0.33      0.13      0.19        15
+                   Corn___Northern_Leaf_Blight       0.29      0.13      0.18        15
+                             Corn__common_rust       0.56      0.67      0.61        15
+                          Corn__gray_leaf_spot       0.36      0.53      0.43        15
+                                 Corn__healthy       0.45      0.67      0.54        15
+                    Corn__northern_leaf_blight       0.46      0.40      0.43        15
+                                 Grape__Rotten       1.00      0.40      0.57        15
+                          Grape__black_measles       1.00      0.73      0.85        15
+                              Grape__black_rot       0.71      0.80      0.75        15
+                                Grape__healthy       0.67      0.80      0.73        15
+     Grape__leaf_blight_(isariopsis_leaf_spot)       0.92      0.73      0.81        15
+                                 Mango__Rotten       0.67      0.53      0.59        15
+                               Mango__diseased       0.82      0.93      0.88        15
+                                Mango__healthy       0.80      0.27      0.40        15
+                               Orange__Healthy       0.85      0.73      0.79        15
+                                Orange__Rotten       0.63      0.80      0.71        15
+                 Pepper__bell___Bacterial_spot       0.47      0.47      0.47        15
+                        Pepper__bell___healthy       0.15      0.27      0.20        15
+                   Pepper_bell__bacterial_spot       1.00      0.13      0.24        15
+                          Pepper_bell__healthy       0.21      0.47      0.29        15
+                               Potato__Healthy       0.67      0.80      0.73        15
+                                Potato__Rotten       0.69      0.73      0.71        15
+                         Potato___Early_blight       0.33      0.07      0.11        15
+                          Potato___Late_Blight       0.50      0.27      0.35        15
+                          Potato__early_blight       0.33      0.47      0.39        15
+                           Potato__late_blight       0.23      0.40      0.29        15
+                             Rice___Brown_Spot       0.17      0.13      0.15        15
+                                Rice___Healthy       0.29      0.27      0.28        15
+                             Rice___Leaf_Blast       0.50      0.07      0.12        15
+                             Rice___Neck_Blast       0.42      0.93      0.58        15
+                              Rice__brown_spot       0.25      0.07      0.11        15
+                                 Rice__healthy       0.00      0.00      0.00        15
+                                   Rice__hispa       0.12      0.20      0.15        15
+                              Rice__leaf_blast       0.17      0.13      0.15        15
+                              Rice__neck_blast       0.00      0.00      0.00        15
+                         Tomato_Bacterial_spot       0.40      0.67      0.50        15
+                           Tomato_Early_blight       0.46      0.40      0.43        15
+                            Tomato_Late_blight       0.25      0.20      0.22        15
+                              Tomato_Leaf_Mold       0.33      0.73      0.46        15
+                     Tomato_Septoria_leaf_spot       0.29      0.53      0.37        15
+   Tomato_Spider_mites_Two_spotted_spider_mite       0.00      0.00      0.00        15
+                                Tomato__Rotten       0.90      0.60      0.72        15
+         Tomato__Tomato_YellowLeaf__Curl_Virus       0.25      0.07      0.11        15
+                   Tomato__Tomato_mosaic_virus       0.67      0.13      0.22        15
+                        Tomato__bacterial_spot       0.25      0.07      0.11        15
+                          Tomato__early_blight       0.18      0.60      0.28        15
+                               Tomato__healthy       0.42      0.53      0.47        15
+                           Tomato__late_blight       0.24      0.47      0.32        15
+                             Tomato__leaf_mold       0.00      0.00      0.00        15
+                          Tomato__mosaic_virus       0.44      0.73      0.55        15
+                    Tomato__septoria_leaf_spot       0.17      0.07      0.10        15
+Tomato__spider_mites_(two_spotted_spider_mite)       0.31      0.27      0.29        15
+                           Tomato__target_spot       0.38      0.33      0.36        15
+                Tomato__yellow_leaf_curl_virus       0.32      0.73      0.45        15
+                                Tomato_healthy       0.60      0.20      0.30        15
+                            Wheat___Brown_Rust       0.45      0.33      0.38        15
+                               Wheat___Healthy       0.46      0.80      0.59        15
+                           Wheat___Yellow_Rust       0.00      0.00      0.00        15
+                             Wheat__brown_rust       0.43      0.60      0.50        15
+                                Wheat__healthy       0.33      0.20      0.25        15
+                               Wheat__septoria       0.74      0.93      0.82        15
+                            Wheat__yellow_rust       0.41      0.60      0.49        15
+
+                                      accuracy                           0.45      1095
+                                     macro avg       0.47      0.45      0.43      1095
+                                  weighted avg       0.47      0.45      0.43      1095
