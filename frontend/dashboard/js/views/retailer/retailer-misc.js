@@ -147,8 +147,15 @@ export async function retailerProcurementView() {
             <div style="text-align:right;flex-shrink:0;">
               <div style="font-size:1.4rem;font-weight:800;color:var(--kk-green-deep);">₹${m.price}</div>
               <div style="font-size:.72rem;color:var(--kk-muted);margin-bottom:8px;">per unit</div>
-              <button class="kk-btn primary sm" onclick="kkShowToast('Request sent to ${m.farmer_name}!')">
-                ${dt('sendRequest')}
+              <button class="kk-btn primary sm"
+                  onclick="kkSendProcurementRequest(
+                      '${m.produce_id}',
+                      '${m.produce}',
+                      ${m.price},
+                      ${Math.min(Number(f.qty) || 100, Number(m.stock_kg) || 0)}
+                  )">
+                  ${dt('sendRequest')}
+              </button>
               </button>
             </div>
           </div>

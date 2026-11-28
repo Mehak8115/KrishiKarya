@@ -704,7 +704,141 @@ window.kkFilterTable = function(q, tableId) {
   });
 };
 
+/* ─── Procurement Request handlers ──────────────────────── */
+
+window.kkSendProcurementRequest = async function(
+  produceId, produceName, price, quantity
+) {
+  if (!window.kkState.token) {
+    kkShowToast('Please log in to send a request.');
+    return;
+  }
+
+  if (window.kkState.user?.role !== 'retailer') {
+    kkShowToast('Only retailers can send procurement requests.');
+    return;
+  }
+
+  if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
+    kkShowToast('No available stock for this request.');
+    return;
+  }
+
+  try {
+    await api.procurement.create({
+      produce_id: produceId,
+      produce_name: produceName,
+      quantity: Number(quantity),
+      price: parseFloat(price) || 0,
+      message: `I would like to procure ${produceName}. Please confirm availability.`,
+    });
+
+    kkShowToast(`✅ Request sent for ${produceName}! The farmer will be notified.`);
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkAcceptRequest = async function(reqId) {
+  try {
+    await api.procurement.updateStatus(reqId, 'accepted');
+    kkShowToast('✅ Request accepted! Retailer has been notified.');
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkDeclineRequest = async function(reqId) {
+  try {
+    await api.procurement.updateStatus(reqId, 'declined');
+    kkShowToast('❌ Request declined. Retailer has been notified.');
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkMarketFilter = function(q) {
+  const grid = document.getElementById('marketplace-grid');
+  if (!grid) return;
+
+  const ql = q.toLowerCase();
+
+  grid.querySelectorAll('[data-name]').forEach(card => {
+    card.style.display =
+      card.dataset.name?.toLowerCase().includes(ql) ? '' : 'none';
+  });
+};
+
+window.kkMarketCategory = function(cat) {
+  render();
+};
+
+window.kkMarketGrade = function(grade) {
+  render();
+};
+
+
 /* ─── Notification handlers ─────────────────────────────── */
+
+window.kkMarkRead = async function(id, el) {
+  try {
+    await api.notifications.markRead(id);
+
+    if (el) {
+      el.style.background = '';
+      const b = el.querySelector('.kk-badge');
+      if (b) b.remove();
+    }
+  } catch(_) {}
+};
+
+window.kkMarkAllRead = async function() {
+  try {
+    await api.notifications.markAllRead();
+    window.kkState.notifications = [];
+    kkShowToast('All notifications marked as read.');
+    render();
+  } catch(_) {
+    kkShowToast('Could not mark notifications as read.');
+  }
+};
+
+/* ─── Notification badge polling (every 30s) ────────────── */
+
+async function pollNotifications() {
+  if (!window.kkState.token) return;
+
+  try {
+    const { unread } = await api.notifications.count();
+    const prev = (window.kkState.notifications || [])
+      .filter(n => !n.read).length;
+
+    if (unread !== prev) {
+      window.kkState.notifications = Array(unread).fill({ read: false });
+
+      const badge = document.querySelector('.kk-notif-badge');
+      const btn = document.querySelector('.kk-icon-btn[aria-label="Notifications"]') ||
+                  document.querySelector('.kk-icon-btn');
+
+      if (unread > 0) {
+        if (badge) {
+          badge.textContent = unread;
+        } else if (btn) {
+          const span = document.createElement('span');
+          span.className = 'kk-notif-badge';
+          span.textContent = unread;
+          btn.style.position = 'relative';
+          btn.appendChild(span);
+        }
+      } else {
+        if (badge) badge.remove();
+      }
+    }
+  } catch(_) {}
+}
 window.kkMarkRead = async function(id, el) {
   try {
     await api.notifications.markRead(id);
