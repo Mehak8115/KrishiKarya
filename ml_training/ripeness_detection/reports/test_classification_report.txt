@@ -1,0 +1,27 @@
+Test Accuracy : 83.74%
+Best Val Acc  : 84.39%
+
+Epochs        : 20 (Phase1=12, Phase2=8)
+Image size    : 96px,  Batch: 8
+
+                 precision    recall  f1-score   support
+
+ apple_Overripe       0.81      0.68      0.74        19
+     apple_Ripe       0.80      0.98      0.88        50
+   apple_Unripe       0.85      0.84      0.84        55
+banana_Overripe       0.98      0.83      0.90        54
+    banana_Ripe       0.93      0.90      0.92        91
+  banana_Unripe       0.86      0.88      0.87        57
+ mango_Overripe       0.75      0.68      0.71        22
+     mango_Ripe       0.82      0.79      0.81        78
+   mango_Unripe       0.95      0.85      0.90        91
+orange_Overripe       0.55      0.86      0.67        14
+    orange_Ripe       0.70      0.82      0.76        17
+  orange_Unripe       0.52      0.85      0.64        20
+tomato_Overripe       0.67      0.55      0.60        11
+    tomato_Ripe       0.97      0.85      0.90        39
+  tomato_Unripe       0.75      0.75      0.75        40
+
+       accuracy                           0.84       658
+      macro avg       0.79      0.81      0.79       658
+   weighted avg       0.85      0.84      0.84       658

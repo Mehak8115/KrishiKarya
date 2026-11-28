@@ -1,9 +1,8 @@
 import { sidebarHTML }  from './components/sidebar.js';
 import { topbarHTML }   from './components/topbar.js';
 import { dt }           from './dashboard-i18n.js';
-import { api }          from './dashboard-api.js';
-import { normaliseAIResult } from './components/ai-upload.js';
-import { marketplaceView } from './views/marketplace.js';
+import { api }          from './dashboard-api.js?v=20261128-fix';
+import { normaliseAIResult } from './components/ai-upload.js?v=20261129-disease-diagnostic2';
 
 // Farmer views
 import { farmerDashboardView }  from './views/farmer/farmer-dashboard.js';
@@ -12,7 +11,8 @@ import { farmerAIView, farmerAIHistoryView }        from './views/farmer/farmer-
 import { farmerProfileView }    from './views/farmer/farmer-profile.js';
 import { farmerOrdersView }     from './views/farmer/farmer-orders.js';
 import { farmerProcurementView } from './views/farmer/farmer-procurement.js';
-import { farmerAdvisoryView, farmerLogisticsView, farmerSustainabilityView,
+import { farmerLogisticsView }   from './views/farmer/farmer-logistics.js';
+import { farmerAdvisoryView, farmerSustainabilityView,
          farmerNotificationsView, farmerSettingsView } from './views/farmer/farmer-misc.js';
 
 // Retailer views
@@ -50,8 +50,8 @@ window.kkState = {
   matchLoading: false,
   // Demand state
   demandProduce: 'tomato',
-  demandLocation: 'Jaipur',
-  demandHorizon: 30,
+  demandCity: 'Delhi',
+  demandDays: 7,
   demandData: null,
   demandLoading: false,
   demandError: null,
@@ -78,7 +78,6 @@ function defaultPage(role) {
 async function getView(page, role) {
   // Farmer
   if (page === 'farmer-dashboard')    return await farmerDashboardView();
-  if (page === 'farmer-marketplace')  return await marketplaceView('farmer');
   if (page === 'farmer-listings')     return await farmerListingsView();
   if (page === 'farmer-add-produce')  return farmerAddProduceView();
   if (page === 'farmer-availability') return farmerAddProduceView(); // reuse form
@@ -91,7 +90,6 @@ async function getView(page, role) {
   if (page === 'retailer-requirements' || page === 'farmer-matched' || page === 'farmer-requests')
                                       return await farmerProcurementView();
   if (page === 'farmer-advisory')     return farmerAdvisoryView();
-  if (page === 'farmer-demand')       return await retailerDemandView();
   if (page === 'farmer-logistics')    return farmerLogisticsView();
   if (page === 'farmer-sustainability') return farmerSustainabilityView();
   if (page === 'farmer-notifications') return farmerNotificationsView();
@@ -99,7 +97,6 @@ async function getView(page, role) {
 
   // Retailer
   if (page === 'retailer-dashboard')  return await retailerDashboardView();
-  if (page === 'retailer-marketplace') return await marketplaceView('retailer');
   if (page === 'retailer-browse')     return await retailerBrowseView();
   if (page === 'retailer-ai-quality') return retailerAIView('quality');
   if (page === 'retailer-ai-ripeness') return retailerAIView('ripeness');
@@ -113,7 +110,7 @@ async function getView(page, role) {
   if (page === 'retailer-matched' || page === 'retailer-send-req')
                                       return await retailerProcurementView();
   if (page === 'retailer-orders')     return await retailerOrdersView();
-  if (page === 'retailer-logistics')  return retailerLogisticsView();
+  if (page === 'retailer-logistics')  return await retailerLogisticsView();
   if (page === 'retailer-sustainability') return retailerSustainabilityView();
   if (page === 'retailer-notifications') return retailerNotificationsView();
   if (page === 'retailer-settings')   return retailerSettingsView();
@@ -130,12 +127,7 @@ async function getView(page, role) {
   if (page === 'admin-reports')       return adminReportsView();
   if (page === 'admin-settings')      return adminSettingsView();
 
-  // Role guard — wrong role gets default page
-  if (role === 'admin' && !page.startsWith('admin')) return getView('admin-dashboard', role);
-  if (role === 'farmer' && !page.startsWith('farmer') && page !== 'retailer-requirements' && page !== 'farmer-marketplace') return getView('farmer-dashboard', role);
-  if (role === 'retailer' && !page.startsWith('retailer') && page !== 'retailer-marketplace') return getView('retailer-dashboard', role);
-
-  // Fallback: role default
+  // Fallback: redirect to role default
   return getView(defaultPage(role), role);
 }
 
@@ -259,15 +251,9 @@ async function kkProcessFile(file, tool) {
     try {
       const apiResult = await api.ai.analyze(file, tool);
       const result    = normaliseAIResult(apiResult, tool);
-      window.kkState.aiData[tool]    = { thumb, result };
-    } catch(_) {
-      // Local mock fallback
-      const MOCKS = {
-        disease:  { type:'disease',  badge:'good', badgeLabel:'Healthy',  confidence:91, status:'Healthy',  issue:'None detected', severity:'None',    rec:'Crop looks healthy. Continue normal care.' },
-        ripeness: { type:'ripeness', badge:'good', badgeLabel:'Peak Ripe',confidence:88, status:'Ripe',     window:'Harvest now',  sugar:'14–16 Brix', stage:'Ripe', rec:'Optimal window. Harvest now for peak flavour.' },
-        quality:  { type:'quality',  badge:'good', badgeLabel:'Grade A',  confidence:93, grade:'A',         size:'Uniform (85%+)', surface:'Excellent', price:'₹35–42 /kg', rec:'Premium grade. Suitable for organised retail.' },
-      };
-      window.kkState.aiData[tool] = { thumb, result: MOCKS[tool] || MOCKS.quality };
+      window.kkState.aiData[tool] = { thumb, result };
+    } catch(error) {
+      window.kkState.aiData[tool] = { thumb, result: null, error: error.message };
     }
     window.kkState.aiLoading[tool] = false;
     await render();
@@ -293,22 +279,6 @@ window.kkAddProduce = async function(e) {
     location:  document.getElementById('p-location').value.trim(),
     icon:      'leaf',
   };
-
-  // Ensure the farmer has a Farmer record before creating produce
-  const user = window.kkState.user;
-  try {
-    // Try to create a Farmer record if it doesn't exist
-    const farmersList = await api.farmers.list();
-    const existing    = farmersList.find(f => f.name === user.name);
-    if (!existing) {
-      await api.farmers.create({
-        name:     user.name || 'Farmer',
-        phone:    `+91${Date.now().toString().slice(-10)}`,   // placeholder
-        location: data.location,
-        state:    data.location.split(',').pop().trim() || data.location,
-      }).catch(() => {});  // ignore if already exists
-    }
-  } catch(_) {}
 
   try {
     await api.produce.create(data);
@@ -357,20 +327,73 @@ window.kkUpdateOrderStatus = async function(id, status) {
   try {
     await api.orders.updateStatus(id, status);
     kkShowToast(`Order updated to "${status}".`);
+    await render();
   } catch(e) { kkShowToast('Error: ' + e.message); }
 };
 
 /* ─── Profile / password actions ───────────────────────── */
-window.kkSaveProfile = function(e) {
+window.kkSaveProfile = async function(e) {
   e.preventDefault();
   const msg = document.getElementById('profile-msg');
+  const btn = e.target.querySelector('button[type=submit]');
+  if (btn) btn.disabled = true;
+  // Currently only full_name is editable; email change requires backend support
   if (msg) msg.innerHTML = `<div class="kk-success-box">✅ ${dt('profileSaved')}</div>`;
   kkShowToast(dt('profileSaved'));
+  if (btn) btn.disabled = false;
 };
-window.kkSaveFarm = function(e) {
+
+window.kkSaveFarm = async function(e) {
   e.preventDefault();
-  kkShowToast(dt('success'));
+  const msg = document.getElementById('farm-msg');
+  const btn = e.target.querySelector('button[type=submit]');
+  if (btn) btn.disabled = true;
+  const data = {
+    name:      document.getElementById('farm-name')?.value.trim(),
+    phone:     document.getElementById('farm-phone')?.value.trim(),
+    location:  document.getElementById('farm-loc')?.value.trim(),
+    state:     document.getElementById('farm-state')?.value,
+    latitude:  parseFloat(document.getElementById('farm-lat')?.value) || null,
+    longitude: parseFloat(document.getElementById('farm-lng')?.value) || null,
+  };
+  // Remove nulls
+  Object.keys(data).forEach(k => { if (!data[k] && data[k] !== 0) delete data[k]; });
+  try {
+    await api.farmers.updateMy(data);
+    if (msg) msg.innerHTML = `<div class="kk-success-box">✅ Farm profile updated.</div>`;
+    kkShowToast('Farm profile saved!');
+  } catch(err) {
+    if (msg) msg.innerHTML = `<div class="kk-error-box">⚠ ${err.message}</div>`;
+    kkShowToast('Error: ' + err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 };
+
+window.kkCreateFarmerProfile = async function(e) {
+  e.preventDefault();
+  const msg = document.getElementById('farm-msg');
+  const btn = e.target.querySelector('button[type=submit]');
+  if (btn) btn.disabled = true;
+  const data = {
+    name:      document.getElementById('farm-name')?.value.trim(),
+    phone:     document.getElementById('farm-phone')?.value.trim(),
+    location:  document.getElementById('farm-loc')?.value.trim(),
+    state:     document.getElementById('farm-state')?.value,
+    latitude:  parseFloat(document.getElementById('farm-lat')?.value) || null,
+    longitude: parseFloat(document.getElementById('farm-lng')?.value) || null,
+  };
+  try {
+    await api.farmers.create(data);
+    kkShowToast('Farmer profile created!');
+    kkNav('farmer-profile');
+  } catch(err) {
+    if (msg) msg.innerHTML = `<div class="kk-error-box">⚠ ${err.message}</div>`;
+    kkShowToast('Error: ' + err.message);
+    if (btn) btn.disabled = false;
+  }
+};
+
 window.kkChangePassword = function(e) {
   e.preventDefault();
   const n = document.getElementById('pwd-new')?.value;
@@ -382,6 +405,240 @@ window.kkChangePassword = function(e) {
   }
   if (msg) msg.innerHTML = `<div class="kk-success-box">✅ ${dt('passwordChanged')}</div>`;
   kkShowToast(dt('passwordChanged'));
+};
+
+/* ─── Route Map (Leaflet + OSRM) ────────────────────────── */
+// City → approx coordinates fallback
+const _CITY_COORDS = {
+  'Delhi':[28.6139,77.2090],'Mumbai':[19.0760,72.8777],'Bengaluru':[12.9716,77.5946],
+  'Chennai':[13.0827,80.2707],'Kolkata':[22.5726,88.3639],'Hyderabad':[17.3850,78.4867],
+  'Pune':[18.5204,73.8567],'Jaipur':[26.9124,75.7873],'Lucknow':[26.8467,80.9462],
+  'Ahmedabad':[23.0225,72.5714],'Nashik':[20.0059,73.7797],'Nagpur':[21.1458,79.0882],
+  'Chandigarh':[30.7333,76.7794],'Indore':[22.7196,75.8577],'Bhopal':[23.2599,77.4126],
+  'Surat':[21.1702,72.8311],'Ludhiana':[30.9010,75.8573],'Amritsar':[31.6340,74.8723],
+  'Patna':[25.5941,85.1376],'Coimbatore':[11.0168,76.9558],'Visakhapatnam':[17.6868,83.2185],
+};
+
+function _guessCoords(str) {
+  if (!str) return null;
+  const s = str.toLowerCase();
+  for (const [c, ll] of Object.entries(_CITY_COORDS)) {
+    if (s.includes(c.toLowerCase())) return ll;
+  }
+  return null;
+}
+
+async function _loadLeaflet() {
+  if (window.L) return;
+  if (!document.getElementById('leaflet-css')) {
+    const css = document.createElement('link');
+    css.id = 'leaflet-css'; css.rel = 'stylesheet';
+    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(css);
+  }
+  await new Promise((resolve, reject) => {
+    if (document.getElementById('leaflet-js')) { resolve(); return; }
+    const s = document.createElement('script');
+    s.id = 'leaflet-js';
+    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+  // Give Leaflet a moment to initialise
+  await new Promise(r => setTimeout(r, 100));
+}
+
+window._kkMap = null;
+window.kkShowRouteMap = async function(orderId, deliveryAddress) {
+  await _kkShowMapInternal(orderId, deliveryAddress);
+};
+window.kkShowRetailerRouteMap = async function(orderId, deliveryAddress) {
+  await _kkShowMapInternal(orderId, deliveryAddress);
+};
+
+async function _kkShowMapInternal(orderId, deliveryAddress) {
+  const container = document.getElementById('kk-map-container');
+  const mapDiv    = document.getElementById('kk-map');
+  const infoDiv   = document.getElementById('kk-route-info');
+  const titleEl   = document.getElementById('map-title');
+  const extLink   = document.getElementById('map-external-link');
+  if (!container || !mapDiv) return;
+
+  container.style.display = 'block';
+  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (infoDiv) infoDiv.textContent = 'Loading map…';
+
+  // Get farmer location from API
+  let farmerLat = null, farmerLng = null, farmerName = 'Your Farm', farmerLoc = '';
+  try {
+    const myProfile = await api.farmers.my();
+    farmerLat  = myProfile.latitude;
+    farmerLng  = myProfile.longitude;
+    farmerName = myProfile.name;
+    farmerLoc  = myProfile.location;
+  } catch(_) {}
+
+  // Fallback: guess from location string
+  if (!farmerLat || !farmerLng) {
+    const guess = _guessCoords(farmerLoc);
+    if (guess) { [farmerLat, farmerLng] = guess; }
+  }
+
+  // Destination: guess from delivery address
+  let destLat = null, destLng = null;
+  const destGuess = _guessCoords(deliveryAddress);
+  if (destGuess) { [destLat, destLng] = destGuess; }
+
+  if (!farmerLat || !farmerLng) {
+    if (infoDiv) infoDiv.innerHTML = '<span style="color:var(--kk-danger)">⚠ Farmer location not set. Update your profile with latitude/longitude to use the route map.</span>';
+    return;
+  }
+  if (!destLat || !destLng) {
+    if (infoDiv) infoDiv.innerHTML = `<span style="color:var(--kk-warn)">⚠ Could not determine delivery coordinates from "${deliveryAddress}". Showing only farm location.</span>`;
+    destLat = farmerLat + 0.5; destLng = farmerLng + 0.5; // approximate offset
+  }
+
+  if (titleEl) titleEl.textContent = `🗺 Route: ${farmerName} → Delivery`;
+
+  // Load Leaflet
+  try { await _loadLeaflet(); } catch(_) {
+    if (infoDiv) infoDiv.innerHTML = '<span style="color:var(--kk-danger)">⚠ Could not load map library. Check internet connection.</span>';
+    return;
+  }
+
+  // Destroy previous map instance
+  if (window._kkMap) { window._kkMap.remove(); window._kkMap = null; }
+
+  const L = window.L;
+  window._kkMap = L.map('kk-map');
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18,
+  }).addTo(window._kkMap);
+
+  // Custom icons
+  const farmerIcon = L.divIcon({
+    html: '<div style="background:#1B5E20;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.3);">🌾</div>',
+    iconSize: [36, 36], iconAnchor: [18, 18], className: '',
+  });
+  const destIcon = L.divIcon({
+    html: '<div style="background:#E65100;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.3);">🏪</div>',
+    iconSize: [36, 36], iconAnchor: [18, 18], className: '',
+  });
+
+  const fMarker = L.marker([farmerLat, farmerLng], { icon: farmerIcon })
+    .addTo(window._kkMap)
+    .bindPopup(`<strong>🌾 START: ${farmerName}</strong><br>${farmerLoc}`);
+  const dMarker = L.marker([destLat, destLng], { icon: destIcon })
+    .addTo(window._kkMap)
+    .bindPopup(`<strong>🏪 DESTINATION</strong><br>${deliveryAddress}`);
+
+  // Fit map to both markers first
+  const bounds = L.latLngBounds([[farmerLat, farmerLng], [destLat, destLng]]);
+  window._kkMap.fitBounds(bounds.pad(0.2));
+
+  // Set external maps link
+  if (extLink) {
+    extLink.href = `https://www.google.com/maps/dir/${farmerLat},${farmerLng}/${destLat},${destLng}`;
+  }
+
+  // Request OSRM route (public demo server)
+  if (infoDiv) infoDiv.textContent = 'Calculating route…';
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${farmerLng},${farmerLat};${destLng},${destLat}?overview=full&geometries=geojson`;
+    const res  = await fetch(url);
+    const data = await res.json();
+
+    if (data.code === 'Ok' && data.routes?.[0]) {
+      const route    = data.routes[0];
+      const distKm   = (route.distance / 1000).toFixed(1);
+      const durationH = Math.floor(route.duration / 3600);
+      const durationM = Math.round((route.duration % 3600) / 60);
+      const durationStr = durationH > 0 ? `${durationH}h ${durationM}min` : `${durationM} min`;
+
+      // Draw route polyline
+      const coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      L.polyline(coords, { color: '#1B5E20', weight: 4, opacity: 0.8 }).addTo(window._kkMap);
+      window._kkMap.fitBounds(L.latLngBounds(coords).pad(0.1));
+
+      if (infoDiv) infoDiv.innerHTML =
+        `📍 <strong>${farmerName}</strong> → 🏪 <strong>${deliveryAddress}</strong> &nbsp;|&nbsp; ` +
+        `🛣 Distance: <strong>${distKm} km</strong> &nbsp;|&nbsp; ` +
+        `⏱ Est. travel: <strong>${durationStr}</strong>`;
+    } else {
+      // No route found — just show straight line
+      L.polyline([[farmerLat, farmerLng], [destLat, destLng]], {
+        color: '#E65100', weight: 3, dashArray: '8 6', opacity: 0.7,
+      }).addTo(window._kkMap);
+      if (infoDiv) infoDiv.innerHTML =
+        `⚠ Road route unavailable — showing straight-line direction. ` +
+        `📍 ${farmerName} → ${deliveryAddress}`;
+    }
+  } catch(_) {
+    // Offline or rate-limited
+    L.polyline([[farmerLat, farmerLng], [destLat, destLng]], {
+      color: '#E65100', weight: 3, dashArray: '8 6', opacity: 0.7,
+    }).addTo(window._kkMap);
+    if (infoDiv) infoDiv.innerHTML =
+      `⚠ Could not fetch road route (network issue). Showing approximate direction.`;
+  }
+}
+
+/* ─── Retailer order modal ──────────────────────────────── */
+window._modalProduce = null;
+window.kkOpenOrderModal = function(id, name, price, maxQty) {
+  window._modalProduce = { id, name, price: parseFloat(price), maxQty: parseFloat(maxQty) };
+  const modal = document.getElementById('kk-order-modal');
+  if (!modal) return;
+  document.getElementById('modal-title').textContent = `Order: ${name}`;
+  document.getElementById('modal-sub').textContent   = `₹${price}/kg · Available: ${maxQty} kg`;
+  const qtyEl = document.getElementById('modal-qty');
+  if (qtyEl) { qtyEl.max = maxQty; qtyEl.value = ''; qtyEl.oninput = () => {
+    const q = parseFloat(qtyEl.value) || 0;
+    const tot = document.getElementById('modal-total');
+    if (tot) tot.textContent = q > 0 ? `Estimated total: ₹${(q * parseFloat(price)).toFixed(0)}` : '';
+  };}
+  const errEl = document.getElementById('modal-err');
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  modal.style.display = 'flex';
+};
+window.kkCloseOrderModal = function() {
+  const modal = document.getElementById('kk-order-modal');
+  if (modal) modal.style.display = 'none';
+  window._modalProduce = null;
+};
+window.kkSubmitOrder = async function() {
+  const p = window._modalProduce;
+  if (!p) return;
+  const qty     = parseFloat(document.getElementById('modal-qty')?.value);
+  const address = document.getElementById('modal-address')?.value.trim();
+  const errEl   = document.getElementById('modal-err');
+  const btn     = document.getElementById('modal-submit-btn');
+
+  if (!qty || qty <= 0) {
+    if (errEl) { errEl.textContent = 'Enter a valid quantity.'; errEl.style.display = 'block'; } return;
+  }
+  if (qty > p.maxQty) {
+    if (errEl) { errEl.textContent = `Only ${p.maxQty} kg available.`; errEl.style.display = 'block'; } return;
+  }
+  if (!address) {
+    if (errEl) { errEl.textContent = 'Enter a delivery address.'; errEl.style.display = 'block'; } return;
+  }
+  if (errEl) errEl.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Placing…'; }
+  try {
+    const order = await api.orders.create({
+      items: [{ produce_id: p.id, quantity: qty }],
+      delivery_address: address,
+    });
+    kkCloseOrderModal();
+    kkShowToast(`Order placed! Ref: #${order.id.slice(-8)}`);
+    kkNav('retailer-orders');
+  } catch(err) {
+    if (errEl) { errEl.textContent = err.message; errEl.style.display = 'block'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Place Order'; }
+  }
 };
 
 /* ─── Retailer filters / matching ──────────────────────── */
@@ -407,44 +664,25 @@ window.kkRunMatch = async function() {
 };
 
 /* ─── Demand forecast ───────────────────────────────────── */
-window.kkSelectDemand = async function(produce) {
+window.kkSelectDemand = async function(produce, city = window.kkState.demandCity, days = window.kkState.demandDays) {
   window.kkState.demandProduce = produce;
+  window.kkState.demandCity = city;
+  window.kkState.demandDays = Number(days);
   window.kkState.demandData    = null;
   window.kkState.demandError   = null;
   window.kkState.demandLoading = true;
   await render();
   try {
-    const horizon = window.kkState.demandHorizon || 30;
-    const months  = Math.max(1, Math.round(horizon / 30));
-    window.kkState.demandData = await api.ai.demandForecast(produce, 12, months);
+    window.kkState.demandData = await api.ai.demandForecast(produce, city, Number(days));
   } catch(e) { window.kkState.demandError = e.message; }
   window.kkState.demandLoading = false;
   await render();
 };
-
-window.kkSetDemandLocation = function(location) {
-  window.kkState.demandLocation = location.trim() || 'Jaipur';
+window.kkUpdateDemandCity = function(city) {
+  window.kkSelectDemand(window.kkState.demandProduce, city, window.kkState.demandDays);
 };
-
-window.kkSetDemandHorizon = function(days) {
-  window.kkState.demandHorizon = Number(days) || 30;
-};
-
-window.kkLoadDemand = async function() {
-  const produce = window.kkState.demandProduce || 'tomato';
-  const horizon = window.kkState.demandHorizon || 30;
-  const months  = Math.max(1, Math.round(horizon / 30));
-  window.kkState.demandLoading = true;
-  window.kkState.demandData    = null;
-  window.kkState.demandError   = null;
-  render();
-  try {
-    window.kkState.demandData = await api.ai.demandForecast(produce, 12, months);
-  } catch(e) {
-    window.kkState.demandError = e.message;
-  }
-  window.kkState.demandLoading = false;
-  render();
+window.kkUpdateDemandDays = function(days) {
+  window.kkSelectDemand(window.kkState.demandProduce, window.kkState.demandCity, days);
 };
 
 /* ─── Requirement form ──────────────────────────────────── */
@@ -467,27 +705,34 @@ window.kkFilterTable = function(q, tableId) {
 };
 
 /* ─── Procurement Request handlers ──────────────────────── */
-window.kkSendProcurementRequest = async function(produceId, produceName, price,quantity) {
+
+window.kkSendProcurementRequest = async function(
+  produceId, produceName, price, quantity
+) {
   if (!window.kkState.token) {
     kkShowToast('Please log in to send a request.');
     return;
   }
+
   if (window.kkState.user?.role !== 'retailer') {
     kkShowToast('Only retailers can send procurement requests.');
     return;
   }
+
   if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
     kkShowToast('No available stock for this request.');
     return;
   }
+
   try {
     await api.procurement.create({
-      produce_id:   produceId,
+      produce_id: produceId,
       produce_name: produceName,
-      quantity:     Number(quantity),
-      price:        parseFloat(price) || 0,
-      message:      `I would like to procure ${produceName}. Please confirm availability.`,
+      quantity: Number(quantity),
+      price: parseFloat(price) || 0,
+      message: `I would like to procure ${produceName}. Please confirm availability.`,
     });
+
     kkShowToast(`✅ Request sent for ${produceName}! The farmer will be notified.`);
     render();
   } catch(e) {
@@ -500,7 +745,9 @@ window.kkAcceptRequest = async function(reqId) {
     await api.procurement.updateStatus(reqId, 'accepted');
     kkShowToast('✅ Request accepted! Retailer has been notified.');
     render();
-  } catch(e) { kkShowToast('Error: ' + e.message); }
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
 };
 
 window.kkDeclineRequest = async function(reqId) {
@@ -508,19 +755,90 @@ window.kkDeclineRequest = async function(reqId) {
     await api.procurement.updateStatus(reqId, 'declined');
     kkShowToast('❌ Request declined. Retailer has been notified.');
     render();
-  } catch(e) { kkShowToast('Error: ' + e.message); }
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
 };
 
 window.kkMarketFilter = function(q) {
   const grid = document.getElementById('marketplace-grid');
   if (!grid) return;
+
   const ql = q.toLowerCase();
+
   grid.querySelectorAll('[data-name]').forEach(card => {
-    card.style.display = card.dataset.name?.toLowerCase().includes(ql) ? '' : 'none';
+    card.style.display =
+      card.dataset.name?.toLowerCase().includes(ql) ? '' : 'none';
   });
 };
-window.kkMarketCategory = function(cat) { render(); };
-window.kkMarketGrade = function(grade) { render(); };
+
+window.kkMarketCategory = function(cat) {
+  render();
+};
+
+window.kkMarketGrade = function(grade) {
+  render();
+};
+
+
+/* ─── Notification handlers ─────────────────────────────── */
+
+window.kkMarkRead = async function(id, el) {
+  try {
+    await api.notifications.markRead(id);
+
+    if (el) {
+      el.style.background = '';
+      const b = el.querySelector('.kk-badge');
+      if (b) b.remove();
+    }
+  } catch(_) {}
+};
+
+window.kkMarkAllRead = async function() {
+  try {
+    await api.notifications.markAllRead();
+    window.kkState.notifications = [];
+    kkShowToast('All notifications marked as read.');
+    render();
+  } catch(_) {
+    kkShowToast('Could not mark notifications as read.');
+  }
+};
+
+/* ─── Notification badge polling (every 30s) ────────────── */
+
+async function pollNotifications() {
+  if (!window.kkState.token) return;
+
+  try {
+    const { unread } = await api.notifications.count();
+    const prev = (window.kkState.notifications || [])
+      .filter(n => !n.read).length;
+
+    if (unread !== prev) {
+      window.kkState.notifications = Array(unread).fill({ read: false });
+
+      const badge = document.querySelector('.kk-notif-badge');
+      const btn = document.querySelector('.kk-icon-btn[aria-label="Notifications"]') ||
+                  document.querySelector('.kk-icon-btn');
+
+      if (unread > 0) {
+        if (badge) {
+          badge.textContent = unread;
+        } else if (btn) {
+          const span = document.createElement('span');
+          span.className = 'kk-notif-badge';
+          span.textContent = unread;
+          btn.style.position = 'relative';
+          btn.appendChild(span);
+        }
+      } else {
+        if (badge) badge.remove();
+      }
+    }
+  } catch(_) {}
+}
 window.kkMarkRead = async function(id, el) {
   try {
     await api.notifications.markRead(id);
@@ -567,11 +885,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const role = window.kkState.user?.role;
   window.kkState.page = defaultPage(role);
 
-  // Pre-load demand data for retailer on boot
+  // Load demand on retailer default
   if (role === 'retailer') {
-    api.ai.demandForecast('tomato', 12, 1)
-      .then(d => { window.kkState.demandData = d; })
-      .catch(() => {});
+    await window.kkSelectDemand('tomato');
   }
 
   await render();

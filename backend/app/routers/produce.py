@@ -10,28 +10,10 @@ from ..models.produce import Produce
 from ..models.farmer import Farmer
 from ..models.user import User
 from ..schemas.produce import ProduceCreate, ProduceUpdate, ProduceOut
-from ..routers.auth import get_current_user, oauth2_scheme
+from ..routers.auth import get_current_user
 from ..routers.notifications import create_notification
 
 router = APIRouter(prefix="/produce", tags=["produce"])
-
-
-async def _resolve_user(token: Optional[str], db: AsyncSession) -> Optional[User]:
-    """Silently resolve user from bearer token."""
-    if not token:
-        return None
-    try:
-        from ..config import get_settings
-        from jose import jwt as _jwt
-        s = get_settings()
-        payload = _jwt.decode(token, s.SECRET_KEY, algorithms=[s.ALGORITHM])
-        uid = payload.get("sub")
-        if not uid:
-            return None
-        result = await db.execute(select(User).where(User.id == UUID(uid)))
-        return result.scalar_one_or_none()
-    except Exception:
-        return None
 
 
 @router.get("/my", response_model=List[ProduceOut])
@@ -39,22 +21,13 @@ async def my_produce_listings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Return produce listings for the logged-in farmer."""
-    # Try to find their Farmer record by name match
-    farmer_result = await db.execute(
-        select(Farmer).where(Farmer.name == current_user.full_name)
+    if current_user.role != "farmer":
+        raise HTTPException(status_code=403, detail="Farmer role required")
+    result = await db.execute(
+        select(Produce)
+        .where(Produce.owner_user_id == current_user.id)
+        .order_by(Produce.listed_at.desc())
     )
-    farmer = farmer_result.scalar_one_or_none()
-
-    if farmer:
-        stmt = (select(Produce)
-                .where(Produce.farmer_id == farmer.id)
-                .order_by(Produce.listed_at.desc()))
-    else:
-        # Show all active if no farmer record linked
-        stmt = select(Produce).where(Produce.is_active == True).order_by(Produce.listed_at.desc())
-
-    result = await db.execute(stmt)
     return result.scalars().all()
 
 
@@ -111,41 +84,19 @@ async def get_produce(produce_id: UUID, db: AsyncSession = Depends(get_db)):
 @router.post("", response_model=ProduceOut, status_code=status.HTTP_201_CREATED)
 async def create_produce(
     payload: ProduceCreate,
-    token: Optional[str] = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """
-    Create a produce listing.
-    If called by an authenticated farmer, automatically links their farmer_id
-    and makes the listing visible to all retailers on the marketplace.
-    """
+    if current_user.role != "farmer":
+        raise HTTPException(status_code=403, detail="Only farmer accounts can create listings")
     data = payload.model_dump()
-
-    # Auto-link farmer_id from JWT if not provided
-    if not data.get("farmer_id") and token:
-        user = await _resolve_user(token, db)
-        if user and user.role == "farmer":
-            farmer_result = await db.execute(
-                select(Farmer).where(Farmer.name == user.full_name)
-            )
-            farmer = farmer_result.scalar_one_or_none()
-            if not farmer:
-                # Auto-create a Farmer record linked to this user
-                farmer = Farmer(
-                    name=user.full_name,
-                    phone=f"+91{str(abs(hash(user.email)))[:10]}",
-                    location=data.get("location", "India"),
-                    state=data.get("location", "India").split(",")[-1].strip(),
-                    verified=True,
-                    user_id=user.id,
-                )
-                db.add(farmer)
-                await db.flush()
-            elif not farmer.user_id:
-                # Backfill user_id if missing
-                farmer.user_id = user.id
-                await db.flush()
-            data["farmer_id"] = farmer.id
+    data["owner_user_id"] = current_user.id
+    if data.get("farmer_id"):
+        farmer_result = await db.execute(
+            select(Farmer).where(Farmer.id == data["farmer_id"], Farmer.user_id == current_user.id)
+        )
+        if not farmer_result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Farmer profile does not belong to this account")
 
     item = Produce(**data)
     db.add(item)
@@ -183,11 +134,16 @@ async def update_produce(
     produce_id: UUID,
     payload: ProduceUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     result = await db.execute(select(Produce).where(Produce.id == produce_id))
     item = result.scalar_one_or_none()
     if not item:
         raise HTTPException(status_code=404, detail="Produce listing not found")
+    if current_user.role != "admin" and item.owner_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You may only update your own listing")
+    if current_user.role not in ("farmer", "admin"):
+        raise HTTPException(status_code=403, detail="Farmer role required")
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
     await db.flush()
@@ -196,10 +152,18 @@ async def update_produce(
 
 
 @router.delete("/{produce_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_produce(produce_id: UUID, db: AsyncSession = Depends(get_db)):
+async def delete_produce(
+    produce_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     result = await db.execute(select(Produce).where(Produce.id == produce_id))
     item = result.scalar_one_or_none()
     if not item:
         raise HTTPException(status_code=404, detail="Produce listing not found")
+    if current_user.role != "admin" and item.owner_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You may only deactivate your own listing")
+    if current_user.role not in ("farmer", "admin"):
+        raise HTTPException(status_code=403, detail="Farmer role required")
     item.is_active = False
     await db.flush()

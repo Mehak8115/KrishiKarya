@@ -981,7 +981,7 @@ function footerHTML(){
         <div class="footer-col">
           <h5>${t('footer_contact')}</h5>
           <p class="footer-contact-item">${ic('phone')} +91 80 4718 2200</p>
-          <p class="footer-contact-item">${ic('mail')} krishikarya@gmail.com</p>
+          <p class="footer-contact-item">${ic('mail')} hello@krishikarya.in</p>
           <p class="footer-contact-item">${ic('pin')} Pune, Maharashtra</p>
         </div>
       </div>
@@ -1523,7 +1523,7 @@ function contactView(){
         </div>
         <div class="contact-info-item">
           <div class="ic">${ic('mail')}</div>
-          <div><h5>${t('contact_email')}</h5><p>krishikarya@gmail.com</p></div>
+          <div><h5>${t('contact_email')}</h5><p>hello@krishikarya.in</p></div>
         </div>
         <div class="contact-info-item">
           <div class="ic">${ic('pin')}</div>

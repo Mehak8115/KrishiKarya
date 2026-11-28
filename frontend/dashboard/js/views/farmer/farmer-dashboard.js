@@ -1,6 +1,6 @@
 import { dt } from '../../dashboard-i18n.js';
 import { cardsGrid, quickActions, activityRow } from '../../components/cards.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderBarChart } from '../../components/charts.js';
 import { gradeBadge, badge } from '../../components/badges.js';
 

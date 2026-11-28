@@ -1,11 +1,14 @@
 import { dt } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { gradeBadge } from '../../components/badges.js';
 
 const CATEGORIES = ['all','vegetable','fruit','grain','spice'];
 const GRADES     = ['all','A','B','C'];
 const EMOJI = { wheat:'🌾', carrot:'🥕', tomato:'🍅', mango:'🥭', onion:'🧅', potato:'🥔',
   chili:'🌶', grapes:'🍇', banana:'🍌', cauliflower:'🥦', leaf:'🌿', default:'🥦' };
+
+// Store cart for quick-order in state
+if (!window.kkRetailerCart) window.kkRetailerCart = {};
 
 export async function retailerBrowseView() {
   const f = window.kkState.retailerFilters || { q:'', category:'all', grade:'all' };
@@ -19,7 +22,8 @@ export async function retailerBrowseView() {
   } catch(e) { error = e.message; }
 
   const produceCards = items.map(p => {
-    const em = EMOJI[p.icon] || EMOJI.default;
+    const em   = EMOJI[p.icon] || EMOJI.default;
+    const cart = window.kkRetailerCart[p.id];
     return `
     <div class="kk-produce-card">
       <div class="kk-produce-thumb">
@@ -31,9 +35,9 @@ export async function retailerBrowseView() {
         <h4>${p.name_en}</h4>
         <div class="meta">📍 ${p.location} &nbsp;·&nbsp; ${p.stock_kg} kg available</div>
         <div class="price-row">
-          <span class="kk-price">₹${p.price}<small style="font-size:.7rem;font-weight:400;color:var(--kk-muted);">/${p.unit?.replace('per_','')}</small></span>
-          <button class="kk-btn primary sm" onclick="kkShowToast('Request sent for ${p.name_en}')">
-            ${dt('sendRequest')}
+          <span class="kk-price">₹${p.price}<small style="font-size:.7rem;font-weight:400;color:var(--kk-muted);">/${(p.unit||'per_kg').replace('per_','')}</small></span>
+          <button class="kk-btn primary sm" onclick="kkOpenOrderModal('${p.id}','${p.name_en}',${p.price},${p.stock_kg})">
+            🛒 Order
           </button>
         </div>
       </div>
@@ -46,13 +50,14 @@ export async function retailerBrowseView() {
     <p>Browse fresh produce from verified farms across India.</p>
   </div>
   ${error ? `<div class="kk-error-box">${error}</div>` : ''}
+
   <!-- Filters -->
   <div class="kk-panel kk-mb">
     <div class="kk-panel-body" style="padding:16px 20px;">
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
         <div style="flex:1;min-width:200px;">
           <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:4px;">Search</label>
-          <input class="kk-input" id="rb-q" placeholder="Tomato, wheat…" value="${f.q}"
+          <input class="kk-input" placeholder="Tomato, wheat…" value="${f.q}"
             oninput="kkRetailerFilter('q',this.value)">
         </div>
         <div>
@@ -70,10 +75,34 @@ export async function retailerBrowseView() {
       </div>
     </div>
   </div>
+
   <div style="font-size:.85rem;color:var(--kk-muted);margin-bottom:14px;">
     Showing ${items.length} listing${items.length !== 1 ? 's' : ''}
   </div>
   ${items.length
     ? `<div class="kk-produce-grid">${produceCards}</div>`
-    : `<div class="kk-empty"><div class="empty-icon">🔍</div><h3>${dt('noData')}</h3><p>Try adjusting your filters.</p></div>`}`;
+    : `<div class="kk-empty"><div class="empty-icon">🔍</div><h3>${dt('noData')}</h3><p>Try adjusting your filters.</p></div>`}
+
+  <!-- Order Modal -->
+  <div id="kk-order-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;
+    display:none;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:32px;width:90%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+      <h3 style="margin-bottom:4px;color:var(--kk-green-deep);" id="modal-title">Place Order</h3>
+      <p id="modal-sub" style="font-size:.84rem;color:var(--kk-muted);margin-bottom:20px;"></p>
+      <div id="modal-err" style="display:none;" class="kk-error-box kk-mb"></div>
+      <div class="kk-form-row">
+        <label>Quantity (kg) *</label>
+        <input class="kk-input" id="modal-qty" type="number" min="1" step="0.5" placeholder="e.g. 100">
+      </div>
+      <div class="kk-form-row">
+        <label>Delivery Address *</label>
+        <input class="kk-input" id="modal-address" placeholder="Your delivery address">
+      </div>
+      <div id="modal-total" style="font-size:.88rem;color:var(--kk-green-deep);font-weight:600;margin-bottom:16px;"></div>
+      <div style="display:flex;gap:12px;">
+        <button class="kk-btn secondary" style="flex:1;" onclick="kkCloseOrderModal()">Cancel</button>
+        <button class="kk-btn primary"   style="flex:1;" id="modal-submit-btn" onclick="kkSubmitOrder()">Place Order</button>
+      </div>
+    </div>
+  </div>`;
 }

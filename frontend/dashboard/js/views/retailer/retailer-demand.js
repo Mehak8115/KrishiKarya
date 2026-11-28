@@ -1,27 +1,32 @@
 import { dt } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderBarChart } from '../../components/charts.js';
 
-const PRODUCE_LIST = ['tomato','onion','potato','wheat','mango','cauliflower','carrot','chili'];
+const PRODUCE_LIST = [
+  'tomato','onion','potato','wheat','rice','mango','banana','carrot','cauliflower','cabbage',
+  'spinach','chili','cucumber','okra','brinjal','grapes','apple','orange','peas','garlic',
+];
+const CITIES = ['Delhi','Mumbai','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Lucknow','Ahmedabad'];
 
 export async function retailerDemandView() {
   const sel     = window.kkState.demandProduce || 'tomato';
+  const city    = window.kkState.demandCity || 'Delhi';
+  const days    = Number(window.kkState.demandDays || 7);
   const loading = window.kkState.demandLoading;
   const data    = window.kkState.demandData;
   const error   = window.kkState.demandError;
-  const location = window.kkState.demandLocation || 'Jaipur';
-  const horizon = window.kkState.demandHorizon || 30;
 
   const chipRow = PRODUCE_LIST.map(p =>
     `<button class="kk-btn sm ${sel===p?'primary':'secondary'}"
       style="text-transform:capitalize;" onclick="kkSelectDemand('${p}')">${p}</button>`
   ).join('');
+  const totalForecast = data?.forecast.reduce((sum, point) => sum + (point.forecast || 0), 0) || 0;
 
   let content = '';
   if (loading) {
     content = `<div class="kk-spinner-wrap"><div class="kk-spinner"></div></div>`;
   } else if (error) {
-    content = `<div class="kk-error-box">⚠ ${error}<br><small>Make sure backend is running on port 8001.</small></div>`;
+    content = `<div class="kk-error-box">⚠ ${error}<br><small>Confirm the forecast model has been trained and the API is available on port 6002.</small></div>`;
   } else if (data) {
     const trendColor = data.trend === 'up' ? 'var(--kk-success)' : data.trend === 'down' ? 'var(--kk-danger)' : 'var(--kk-warn)';
     const trendIcon  = data.trend === 'up' ? '↑' : data.trend === 'down' ? '↓' : '→';
@@ -44,20 +49,20 @@ export async function retailerDemandView() {
       <div class="kk-stat-card">
         <div class="card-top"><div class="card-icon green">📈</div></div>
         <div class="card-value" style="color:${trendColor};">${trendIcon} ${Math.abs(data.trend_pct)}%</div>
-        <div class="card-label">${horizon}-Day Trend</div>
+        <div class="card-label">${days}-Day Trend</div>
       </div>
       <div class="kk-stat-card">
         <div class="card-top"><div class="card-icon gold">📅</div></div>
-        <div class="card-value" style="font-size:1.4rem;">${data.forecast[0]?.forecast ?? '—'}</div>
-        <div class="card-label">Forecast total (${data.unit})</div>
+        <div class="card-value" style="font-size:1.4rem;">${Math.round(totalForecast).toLocaleString()}</div>
+        <div class="card-label">Total next ${days} days (${data.unit})</div>
       </div>
       <div class="kk-stat-card">
         <div class="card-top"><div class="card-icon blue">📊</div></div>
-        <div class="card-value" style="font-size:1.4rem;">${data.history[data.history.length-1]?.actual ?? '—'}</div>
-        <div class="card-value" style="font-size:1.1rem;">No historical actual</div>
-        <div class="card-label">Actual data unavailable</div>
+        <div class="card-value" style="font-size:1.4rem;">${data.forecast[0]?.forecast ?? '—'}</div>
+        <div class="card-label">Tomorrow (${data.unit})</div>
       </div>
     </div>
+    <div class="kk-error-box kk-mb">${data.notice}</div>
     <div class="kk-rec-box kk-mb">💡 <strong>AI Insight:</strong> ${data.insight}</div>
     <div class="kk-panel kk-mb">
       <div class="kk-panel-header"><h2>📊 ${data.produce} — History &amp; Forecast (${data.unit})</h2></div>
@@ -75,7 +80,7 @@ export async function retailerDemandView() {
         <div class="kk-table-wrap">
           <table class="kk-table">
             <thead><tr>
-              <th>Month</th><th style="text-align:right">Actual (${data.unit})</th>
+              <th>Date</th><th style="text-align:right">Actual (${data.unit})</th>
               <th style="text-align:right">Forecast (${data.unit})</th><th>Type</th>
             </tr></thead>
             <tbody>${tableRows}</tbody>
@@ -91,18 +96,20 @@ export async function retailerDemandView() {
   return `
   <div class="kk-page-header">
     <h1>📊 ${dt('demandForecast')}</h1>
-    <p>AI-powered demand predictions to help plan your procurement and inventory.</p>
-  </div>
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
-    <label for="demand-location" style="font-size:.86rem;font-weight:600;">Market location</label>
-    <input id="demand-location" class="kk-input" value="${location}" placeholder="e.g. Jaipur"
-      style="max-width:240px;" onchange="kkSetDemandLocation(this.value)">
-    <label for="demand-horizon" style="font-size:.86rem;font-weight:600;">Days</label>
-    <select id="demand-horizon" class="kk-input" style="max-width:120px;" onchange="kkSetDemandHorizon(this.value)">
-      ${[7,30,60,90].map(days => `<option value="${days}" ${horizon===days?'selected':''}>${days}</option>`).join('')}
-    </select>
-    <button class="kk-btn primary sm" onclick="kkSelectDemand(window.kkState.demandProduce)">Run forecast</button>
+    <p>Daily experimental demand predictions trained from generated synthetic data.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">${chipRow}</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;align-items:end;">
+    <label>Market / city
+      <select class="kk-select" onchange="kkUpdateDemandCity(this.value)">
+        ${CITIES.map(value => `<option value="${value}" ${city===value?'selected':''}>${value}</option>`).join('')}
+      </select>
+    </label>
+    <label>Forecast duration
+      <select class="kk-select" onchange="kkUpdateDemandDays(this.value)">
+        ${[7,14].map(value => `<option value="${value}" ${days===value?'selected':''}>${value} days</option>`).join('')}
+      </select>
+    </label>
+  </div>
   ${content}`;
 }

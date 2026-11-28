@@ -1,0 +1,38 @@
+Test accuracy: 87.14%
+Accepted coverage at 70%: 86.75%
+Accepted accuracy: 93.83%
+
+              precision    recall  f1-score   support
+
+       Apple       0.81      0.59      0.69       269
+     Avocado       1.00      1.00      1.00       100
+      Banana       0.96      0.88      0.92       347
+ Bell pepper       0.71      0.71      0.71        45
+      Carrot       0.86      0.96      0.91        45
+ Cauliflower       1.00      1.00      1.00       100
+      Cherry       0.84      0.97      0.90       145
+        Corn       0.91      0.66      0.77       145
+    Cucumber       0.95      0.79      0.86       145
+    Eggplant       0.99      0.73      0.84       100
+         Fig       0.97      1.00      0.99       100
+       Grape       0.96      0.90      0.93       145
+       Guava       0.87      0.96      0.91       145
+       Lemon       0.99      0.84      0.91       135
+       Mango       0.81      0.85      0.83       336
+       Onion       0.88      0.91      0.89       100
+      Orange       0.75      0.88      0.81       196
+       Peach       0.73      0.99      0.84       145
+        Pear       0.79      0.84      0.81       100
+   Pineapple       0.98      1.00      0.99       100
+        Plum       0.72      1.00      0.84       100
+ Pomegranate       0.96      0.96      0.96       145
+      Potato       0.85      0.88      0.86       145
+        Rice       0.90      1.00      0.95        45
+     Soybean       0.78      0.93      0.85        45
+  Strawberry       0.97      0.93      0.95       145
+      Tomato       0.81      0.84      0.82       235
+       Wheat       0.95      0.91      0.93        45
+
+    accuracy                           0.87      3848
+   macro avg       0.88      0.89      0.88      3848
+weighted avg       0.88      0.87      0.87      3848

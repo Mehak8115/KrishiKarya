@@ -7,8 +7,7 @@ from app.database import create_tables
 from app.routers import auth, produce, farmers, orders, ai, contact
 from app.routers import admin as admin_router
 from app.routers import notifications as notif_router
-from app.routers import procurement as proc_router
-from app.routers import ai_models
+from app.ai_service import load_ai_models
 
 settings = get_settings()
 
@@ -16,6 +15,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await create_tables()
+    load_ai_models()
     yield
 
 
@@ -24,6 +24,9 @@ app = FastAPI(
     description="AI-enabled agricultural procurement platform — REST API",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
 )
 
 app.add_middleware(
@@ -43,8 +46,6 @@ app.include_router(ai.router,           prefix=PREFIX)
 app.include_router(contact.router,      prefix=PREFIX)
 app.include_router(admin_router.router, prefix=PREFIX)
 app.include_router(notif_router.router, prefix=PREFIX)
-app.include_router(proc_router.router,  prefix=PREFIX)
-app.include_router(ai_models.router,     prefix=PREFIX)
 
 
 @app.get("/health", tags=["health"])

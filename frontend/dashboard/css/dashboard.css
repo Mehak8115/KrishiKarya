@@ -316,7 +316,6 @@ input, select, textarea { font-family: var(--font); }
 }
 .kk-stat-card {
   background: var(--kk-white);
-  color:white;
   border: 1px solid var(--kk-border);
   border-radius: var(--kk-radius);
   padding: 22px 20px;
@@ -499,6 +498,37 @@ input, select, textarea { font-family: var(--font); }
   padding: 20px;
   box-shadow: var(--kk-shadow);
 }
+.kk-ai-summary {
+  margin-bottom: 12px; padding: 12px 14px; border-left: 3px solid var(--kk-green-fresh);
+  border-radius: 8px; background: #EAF4E7; color: #1B2A1B; font-size: .84rem;
+}
+.kk-ai-summary p { margin: 5px 0 0; color: #334433; }
+.kk-ai-unavailable {
+  padding: 14px; border: 1px solid #E0C98C; border-radius: 8px;
+  background: #FFF8E1; color: #4E3B13; font-size: .9rem;
+}
+.kk-confidence-label { font-size: .78rem; color: var(--kk-muted); }
+.kk-confidence-fill.uncertain { background: #9E9E9E; }
+.kk-confidence-fill.moderate { background: #F9A825; }
+.kk-confidence-fill.high { background: var(--kk-green-fresh); }
+.kk-grade-display {
+  display: flex; align-items: center; gap: 14px; margin: 10px 0 14px;
+  font-size: 3.2rem; font-weight: 800; line-height: 1;
+}
+.kk-grade-display small { font-size: .9rem; font-weight: 600; }
+.kk-grade-display.grade-a { color: #2E7D32; }
+.kk-grade-display.grade-b { color: #9A6700; }
+.kk-grade-display.grade-c { color: #C62828; }
+.kk-grade-display.grade-uncertain { color: #757575; }
+.kk-stage-probabilities { display: grid; gap: 8px; padding: 10px 0; }
+.kk-stage-probability { padding: 8px 10px; border-radius: 6px; background: var(--kk-cream); }
+.kk-stage-probability.is-winner { outline: 2px solid var(--kk-green-fresh); }
+.kk-stage-probability > div:first-child {
+  display: flex; justify-content: space-between; font-size: .82rem; color: var(--kk-text);
+}
+.kk-stage-track { height: 6px; margin-top: 6px; overflow: hidden; border-radius: 6px; background: var(--kk-border); }
+.kk-stage-track span { display: block; height: 100%; background: #9E9E9E; }
+.kk-stage-probability.is-winner .kk-stage-track span { background: var(--kk-green-fresh); }
 .kk-ai-result .result-top {
   display: flex; justify-content: space-between; align-items: flex-start;
   gap: 10px; margin-bottom: 12px;
@@ -519,7 +549,7 @@ input, select, textarea { font-family: var(--font); }
 .kk-rec-box {
   background: #F1F8E9; border-radius: 8px;
   padding: 12px 14px; font-size: .84rem;
-  color: black; margin-top: 12px;
+  color: #122012; margin-top: 12px;
   border-left: 3px solid var(--kk-green-fresh);
 }
 
@@ -695,6 +725,25 @@ input, select, textarea { font-family: var(--font); }
   .kk-sidebar { background: #0D1A0D; }
   .kk-topbar { background: var(--kk-white); border-color: var(--kk-border); }
 }
+
+/* ── Order Modal overlay ── */
+#kk-order-modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 9999;
+  align-items: center; justify-content: center;
+}
+#kk-order-modal > div {
+  background: var(--kk-white);
+  border-radius: var(--kk-radius-lg);
+  padding: 32px;
+  width: 90%; max-width: 420px;
+  box-shadow: var(--kk-shadow-lg);
+}
+
+/* ── Map container ── */
+#kk-map { z-index: 1; }
+.leaflet-container { font-family: var(--font); }
 
 /* ── Misc ── */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }

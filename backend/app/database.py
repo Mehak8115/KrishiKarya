@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
+from sqlalchemy import text
 from .config import get_settings
 
 settings = get_settings()
@@ -36,3 +37,26 @@ async def create_tables():
     """Create all tables on startup."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Migrations for columns added after initial schema
+        await conn.execute(text(
+            "ALTER TABLE farmers ADD COLUMN IF NOT EXISTS user_id UUID "
+            "REFERENCES users(id) ON DELETE SET NULL"
+        ))
+        await conn.execute(text(
+            "ALTER TABLE farmers ADD COLUMN IF NOT EXISTS latitude FLOAT"
+        ))
+        await conn.execute(text(
+            "ALTER TABLE farmers ADD COLUMN IF NOT EXISTS longitude FLOAT"
+        ))
+        await conn.execute(text(
+            "ALTER TABLE produce ADD COLUMN IF NOT EXISTS owner_user_id UUID "
+            "REFERENCES users(id) ON DELETE CASCADE"
+        ))
+        await conn.execute(text(
+            "CREATE INDEX IF NOT EXISTS idx_produce_owner_user_id ON produce(owner_user_id)"
+        ))
+        await conn.execute(text(
+            "UPDATE produce AS p SET owner_user_id = f.user_id "
+            "FROM farmers AS f WHERE p.farmer_id = f.id AND p.owner_user_id IS NULL "
+            "AND f.user_id IS NOT NULL"
+        ))

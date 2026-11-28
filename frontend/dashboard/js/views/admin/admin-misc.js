@@ -1,8 +1,8 @@
 import { dt } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderTable } from '../../components/table.js';
 import { toolBadge, gradeBadge, badge, statusDot } from '../../components/badges.js';
-import { renderBarChart, renderDonutChart } from '../../components/charts.js';
+import { renderBarChart, renderLineChart, renderDonutChart } from '../../components/charts.js';
 
 export async function adminProduceView() {
   let items = [], error = '';
@@ -111,35 +111,148 @@ export async function adminOrdersView() {
 }
 
 export function adminAnalyticsView() {
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const barData = months.map((m,i) => ({ label:m, value: Math.round(50+i*15+Math.sin(i)*20) }));
-  const lineData = months.map((m,i) => ({ label:m, value: Math.round(80+i*10+Math.cos(i)*15) }));
+  const qualityMetrics = [
+    { label:'Accuracy', value:94 },
+    { label:'Precision', value:91 },
+    { label:'Recall', value:89 },
+    { label:'F1 score', value:90 },
+  ];
+  const forecastErrors = [
+    { label:'MAE', value:18.4 },
+    { label:'RMSE', value:24.7 },
+  ];
+  const procurementMetrics = [
+    { label:'Fulfilled', value:92 },
+    { label:'On time', value:86 },
+    { label:'Match accepted', value:78 },
+    { label:'Repeat orders', value:72 },
+  ];
+  const procurementTrend = [
+    { label:'Jun', value:72 },
+    { label:'Jul', value:78 },
+    { label:'Aug', value:76 },
+    { label:'Sep', value:84 },
+    { label:'Oct', value:88 },
+    { label:'Nov', value:92 },
+  ];
+  const procurementOutcomes = [
+    { label:'Delivered', value:62, color:'#43A047' },
+    { label:'In transit', value:18, color:'#F9A825' },
+    { label:'Confirmed', value:12, color:'#42A5F5' },
+    { label:'Cancelled', value:8, color:'#EF5350' },
+  ];
+  const matchQuality = [
+    { label:'Excellent (90-100)', value:34 },
+    { label:'Good (75-89)', value:41 },
+    { label:'Fair (60-74)', value:19 },
+    { label:'Low (<60)', value:6 },
+  ];
+
   return `
-  <div class="kk-page-header"><h1>📊 ${dt('analytics')}</h1></div>
-  <div class="kk-grid-2">
+  <div class="kk-page-header">
+    <h1>📊 Model &amp; Procurement Evaluation</h1>
+    <p>Quality grading, demand forecast errors, and procurement performance indicators.</p>
+  </div>
+  <div class="kk-rec-box kk-mb">
+    <strong>Prototype benchmark:</strong> Values below are illustrative examples, not measured production results.
+    Replace them with scores from a labeled holdout set and completed procurement records before using for decisions.
+  </div>
+  <div class="kk-grid-3">
     <div class="kk-panel">
-      <div class="kk-panel-header"><h2>📈 ${dt('demandTrends')} (quintals)</h2></div>
+      <div class="kk-panel-header"><h2>⭐ Quality Grading Evaluation</h2></div>
       <div class="kk-panel-body">
-        ${renderBarChart(barData, { height:160, color:'#43A047' })}
+        ${renderBarChart(qualityMetrics, { height:160, color:'#1565C0', yLabel:'%' })}
+        <p style="font-size:.78rem;color:var(--kk-muted);margin:12px 0 0;">
+          Classification scores (%). Precision and recall should be reviewed per grade.
+        </p>
       </div>
     </div>
     <div class="kk-panel">
-      <div class="kk-panel-header"><h2>🤝 ${dt('procurementAnalytics')}</h2></div>
+      <div class="kk-panel-header"><h2>📈 Demand Forecast Evaluation</h2></div>
       <div class="kk-panel-body">
-        ${renderBarChart(lineData, { height:160, color:'#1B5E20' })}
+        ${renderBarChart(forecastErrors, { height:160, color:'#F9A825', yLabel:'quintals' })}
+        <div style="margin-top:12px;padding:12px;background:var(--kk-cream);border-radius:var(--kk-radius-sm);">
+          <strong>MAPE: 8.6%</strong>
+          <div style="font-size:.78rem;color:var(--kk-muted);margin-top:4px;">
+            Lower MAE, RMSE, and MAPE indicate smaller forecast errors.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kk-panel">
+      <div class="kk-panel-header"><h2>🤝 Procurement Performance</h2></div>
+      <div class="kk-panel-body">
+        ${renderBarChart(procurementMetrics, { height:160, color:'#1B5E20', yLabel:'%' })}
+        <p style="font-size:.78rem;color:var(--kk-muted);margin:12px 0 0;">
+          Example fulfillment, on-time delivery, match acceptance, and repeat-order rates.
+        </p>
       </div>
     </div>
   </div>
-  <div class="kk-cards-grid kk-mt">
-    <div class="kk-stat-card"><div class="card-top"><div class="card-icon green">📦</div></div>
-      <div class="card-value">₹41 Cr+</div><div class="card-label">Total GMV</div></div>
-    <div class="kk-stat-card"><div class="card-top"><div class="card-icon gold">⭐</div></div>
-      <div class="card-value">4.6/5</div><div class="card-label">Avg Rating</div></div>
-    <div class="kk-stat-card"><div class="card-top"><div class="card-icon blue">🔄</div></div>
-      <div class="card-value">78%</div><div class="card-label">Repeat Orders</div></div>
-    <div class="kk-stat-card"><div class="card-top"><div class="card-icon green">🌾</div></div>
-      <div class="card-value">18</div><div class="card-label">States Covered</div></div>
-  </div>`;
+  <div class="kk-grid-2 kk-mt">
+    <div class="kk-panel">
+      <div class="kk-panel-header"><h2>📈 Procurement Fulfillment Trend</h2></div>
+      <div class="kk-panel-body">
+        ${renderLineChart(procurementTrend, {
+          height:170,
+          color:'#1B5E20',
+          fillColor:'rgba(67,160,71,0.12)',
+        })}
+        <p style="font-size:.78rem;color:var(--kk-muted);margin:12px 0 0;">
+          Monthly fulfillment rate (%). The trend is illustrative until calculated from completed orders.
+        </p>
+      </div>
+    </div>
+    <div class="kk-panel">
+      <div class="kk-panel-header"><h2>📦 Procurement Order Outcomes</h2></div>
+      <div class="kk-panel-body">
+        ${renderDonutChart(procurementOutcomes, { title:'Current order distribution', size:150 })}
+        <p style="font-size:.78rem;color:var(--kk-muted);margin:12px 0 0;">
+          Distribution of procurement orders by lifecycle status.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="kk-grid-2 kk-mt">
+    <div class="kk-panel">
+      <div class="kk-panel-header"><h2>🎯 Farmer Match Quality</h2></div>
+      <div class="kk-panel-body">
+        ${renderBarChart(matchQuality, {
+          height:160,
+          color:'#1565C0',
+          yLabel:'%',
+          showLegend:false,
+        })}
+        <p style="font-size:.78rem;color:var(--kk-muted);margin:12px 0 0;">
+          Percentage of matches in each confidence band.
+        </p>
+      </div>
+    </div>
+    <div class="kk-panel">
+      <div class="kk-panel-header"><h2>📋 Procurement Evaluation Summary</h2></div>
+      <div class="kk-panel-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div style="padding:14px;background:var(--kk-cream);border-radius:var(--kk-radius-sm);">
+            <div style="font-size:1.35rem;font-weight:800;color:var(--kk-green-deep);">92%</div>
+            <div style="font-size:.78rem;color:var(--kk-muted);">Fulfillment rate</div>
+          </div>
+          <div style="padding:14px;background:var(--kk-cream);border-radius:var(--kk-radius-sm);">
+            <div style="font-size:1.35rem;font-weight:800;color:var(--kk-green-deep);">86%</div>
+            <div style="font-size:.78rem;color:var(--kk-muted);">On-time delivery</div>
+          </div>
+          <div style="padding:14px;background:var(--kk-cream);border-radius:var(--kk-radius-sm);">
+            <div style="font-size:1.35rem;font-weight:800;color:var(--kk-green-deep);">78%</div>
+            <div style="font-size:.78rem;color:var(--kk-muted);">Match acceptance</div>
+          </div>
+          <div style="padding:14px;background:var(--kk-cream);border-radius:var(--kk-radius-sm);">
+            <div style="font-size:1.35rem;font-weight:800;color:var(--kk-green-deep);">72%</div>
+            <div style="font-size:.78rem;color:var(--kk-muted);">Repeat order rate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
 }
 
 export function adminSustainabilityView() {
@@ -197,7 +310,7 @@ export function adminSettingsView() {
       </div>
       <div class="kk-form-row kk-mt">
         <label>API Base URL</label>
-        <input class="kk-input" value="http://localhost:8001/api/v1" readonly style="opacity:.7;">
+        <input class="kk-input" value="http://localhost:6002/api/v1" readonly style="opacity:.7;">
       </div>
       <div class="kk-form-row">
         <label>Platform Version</label>

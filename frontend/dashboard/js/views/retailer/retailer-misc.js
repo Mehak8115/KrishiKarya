@@ -1,5 +1,5 @@
 import { dt } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderTable } from '../../components/table.js';
 import { badge } from '../../components/badges.js';
 
@@ -82,17 +82,13 @@ export function retailerRequirementsView(mode = 'active') {
 
 export async function retailerProcurementView() {
   const f = window.kkState.matchFilters || { produce:'tomato', qty:500, grade:'B', location:'all' };
-  let result = null, loading = window.kkState.matchLoading;
+  let result = null, loading = window.kkState.matchLoading, error = '';
   if (window.kkState.matchResult) result = window.kkState.matchResult;
-
-  // Load my sent requests
-  let myRequests = [];
-  try { myRequests = await api.procurement.myRequests(); } catch(_) {}
 
   return `
   <div class="kk-page-header">
     <h1>🤝 ${dt('matchedFarmersList')}</h1>
-    <p>Find farmers that match your procurement requirements and send direct requests.</p>
+    <p>Find farmers that match your procurement requirements.</p>
   </div>
   <div class="kk-panel kk-mb">
     <div class="kk-panel-header"><h2>Your Requirement</h2></div>
@@ -139,7 +135,7 @@ export async function retailerProcurementView() {
               <div style="font-weight:700;font-size:1rem;">${m.farmer_name}</div>
               <div style="font-size:.82rem;color:var(--kk-muted);margin-top:2px;">
                 📍 ${m.location} &nbsp;·&nbsp;
-                <span style="background:${m.grade==='A'?'#E8F5E9':'#FFF3E0'};color:${m.grade==='A'?'#2E7D32':'#E65100'};font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:10px;">Grade ${m.grade}</span>
+                <span class="kk-badge ${m.grade==='A'?'grade-a':'grade-b'}">Grade ${m.grade}</span>
                 &nbsp;·&nbsp; Stock: ${m.stock_kg} kg
               </div>
               <div style="font-size:.78rem;color:var(--kk-soft);margin-top:4px;">${m.match_reason}</div>
@@ -158,37 +154,15 @@ export async function retailerProcurementView() {
                       ${m.price},
                       ${Math.min(Number(f.qty) || 100, Number(m.stock_kg) || 0)}
                   )">
-                  🤝 Send Request
+                  ${dt('sendRequest')}
+              </button>
               </button>
             </div>
           </div>
         </div>`).join('')}
     </div>
   ` : (!loading ? `<div class="kk-empty"><div class="empty-icon">🌾</div>
-    <h3>Set requirements above</h3><p>Click "Find Matches" to see ranked farmers.</p></div>` : '')}
-
-  <!-- My sent requests -->
-  ${myRequests.length > 0 ? `
-  <div class="kk-panel kk-mt">
-    <div class="kk-panel-header"><h2>📤 My Sent Requests (${myRequests.length})</h2></div>
-    <div class="kk-panel-body" style="padding:0;">
-      <div class="kk-table-wrap">
-        <table class="kk-table">
-          <thead><tr><th>Produce</th><th>Qty</th><th>Price</th><th>Status</th><th>Date</th></tr></thead>
-          <tbody>
-            ${myRequests.map(r => `
-              <tr>
-                <td><strong>${r.produce_name}</strong></td>
-                <td>${r.quantity} kg</td>
-                <td>₹${r.price}</td>
-                <td><span class="kk-badge ${r.status === 'accepted' ? 'active' : r.status === 'declined' ? 'cancelled' : 'pending'}">${r.status}</span></td>
-                <td style="font-size:.8rem;color:var(--kk-muted);">${new Date(r.created_at).toLocaleDateString()}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>` : ''}`;
+    <h3>Set requirements above</h3><p>Click "Find Matches" to see ranked farmers.</p></div>` : '')}`;
 }
 
 export async function retailerOrdersView() {
@@ -214,35 +188,14 @@ export async function retailerOrdersView() {
 }
 
 export function retailerLogisticsView() {
-  const timeline = [
-    { status:'confirmed', label:'Order Confirmed', time:'Sep 18, 09:00', done:true },
-    { status:'shipped',   label:'Picked up from Farm', time:'Sep 18, 14:30', done:true },
-    { status:'shipped',   label:'In Transit', time:'Sep 19, 08:00', done:false },
-    { status:'delivered', label:'Delivered', time:'Expected Sep 20', done:false },
-  ];
-  return `
-  <div class="kk-page-header"><h1>🚚 ${dt('logistics')}</h1></div>
-  <div class="kk-panel" style="max-width:600px;">
-    <div class="kk-panel-header"><h2>Order #demo1234 — Tomato 500kg</h2></div>
-    <div class="kk-panel-body">
-      <div style="display:flex;flex-direction:column;gap:0;padding:8px 0;">
-        ${timeline.map((s, i) => `
-          <div style="display:flex;gap:16px;position:relative;padding-bottom:${i<timeline.length-1?'24px':'0'};">
-            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
-              <div style="width:28px;height:28px;border-radius:50%;
-                background:${s.done?'var(--kk-green-fresh)':'var(--kk-border)'};
-                display:flex;align-items:center;justify-content:center;
-                color:${s.done?'#fff':'var(--kk-soft)'};">${s.done?'✓':''}</div>
-              ${i<timeline.length-1?`<div style="width:2px;flex:1;background:${s.done?'var(--kk-green-fresh)':'var(--kk-border)'};margin-top:4px;min-height:20px;"></div>`:''}
-            </div>
-            <div style="padding-top:4px;">
-              <div style="font-weight:${s.done?'700':'500'};font-size:.9rem;color:${s.done?'var(--kk-text)':'var(--kk-muted)'};">${s.label}</div>
-              <div style="font-size:.76rem;color:var(--kk-soft);margin-top:2px;">${s.time}</div>
-            </div>
-          </div>`).join('')}
+  // Delegate to the dedicated logistics view
+  return import('./retailer-logistics.js').then(m => m.retailerLogisticsView()).catch(() => `
+    <div class="kk-page-header"><h1>🚚 Logistics</h1></div>
+    <div class="kk-panel"><div class="kk-panel-body">
+      <div class="kk-empty"><div class="empty-icon">🚚</div>
+        <h3>No active pickups</h3><p>Logistics details appear when you have confirmed orders.</p>
       </div>
-    </div>
-  </div>`;
+    </div></div>`);
 }
 
 export function retailerSustainabilityView() {

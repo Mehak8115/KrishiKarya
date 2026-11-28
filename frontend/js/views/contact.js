@@ -24,7 +24,7 @@ export function contactView() {
         </div>
         <div class="contact-info-item">
           <div class="ic">${ic('mail')}</div>
-          <div><h5>${t('contact_email')}</h5><p>krishikarya@gmail.com</p></div>
+          <div><h5>${t('contact_email')}</h5><p>hello@krishikarya.in</p></div>
         </div>
         <div class="contact-info-item">
           <div class="ic">${ic('pin')}</div>

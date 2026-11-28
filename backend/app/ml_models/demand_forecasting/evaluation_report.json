@@ -1,0 +1,49 @@
+{
+  "model": "GradientBoostingRegressor",
+  "features": [
+    "crop",
+    "city",
+    "day_of_week",
+    "month",
+    "season",
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "price_per_kg",
+    "supply_kg",
+    "festival_indicator",
+    "temperature_c",
+    "rainfall_mm"
+  ],
+  "train_samples": 7000,
+  "val_samples": 1600,
+  "test_samples": 1600,
+  "train_metrics": {
+    "MAE": 123.3,
+    "RMSE": 176.9,
+    "R2": 0.9934,
+    "MAPE": 4.85
+  },
+  "val_metrics": {
+    "MAE": 162.9,
+    "RMSE": 255.9,
+    "R2": 0.9864,
+    "MAPE": 5.63
+  },
+  "test_metrics": {
+    "MAE": 165.1,
+    "RMSE": 263.7,
+    "R2": 0.9857,
+    "MAPE": 5.8
+  },
+  "baseline_mae": 1672.1,
+  "baseline_rmse": 2207.4,
+  "split_strategy": "Chronological per crop-city pair (70/15/15)",
+  "note": "Trained on synthetic data only. Performance on real market data will differ.",
+  "python_version": "3.12.5",
+  "numpy_version": "1.26.4",
+  "scikit_learn_version": "1.5.2",
+  "model_path": "C:\\Users\\BIT\\Desktop\\kk_new\\krishi-karya-website_claude\\backend\\app\\ml_models\\demand_forecasting\\model.joblib"
+}

@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS produce (
     icon       VARCHAR(50)       NOT NULL DEFAULT 'leaf',
     category   produce_category  NOT NULL,
     farmer_id  UUID REFERENCES farmers(id) ON DELETE SET NULL,
+    owner_user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     location   VARCHAR(255)      NOT NULL,
     grade      produce_grade     NOT NULL DEFAULT 'B',
     price      NUMERIC(10,2)     NOT NULL,
@@ -72,6 +73,7 @@ CREATE INDEX IF NOT EXISTS idx_produce_category  ON produce(category);
 CREATE INDEX IF NOT EXISTS idx_produce_location  ON produce(location);
 CREATE INDEX IF NOT EXISTS idx_produce_grade     ON produce(grade);
 CREATE INDEX IF NOT EXISTS idx_produce_is_active ON produce(is_active);
+CREATE INDEX IF NOT EXISTS idx_produce_owner_user_id ON produce(owner_user_id);
 
 -- ─── ORDERS ───────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS orders (

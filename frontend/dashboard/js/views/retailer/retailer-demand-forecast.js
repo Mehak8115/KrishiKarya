@@ -2,7 +2,7 @@
 // Retailer Demand Forecast View
 // ============================================================
 import { t } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js';
+import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderLineChart, renderBarChart } from '../../components/charts.js';
 import { renderTable } from '../../components/table.js';
 
@@ -64,7 +64,7 @@ async function loadForecast(produce) {
   loading.style.display = 'flex'; content.style.display = 'none'; errorEl.style.display = 'none';
 
   try {
-    const data = await api.ai.demandForecast(produce, 12, 6);
+    const data = await api.ai.demandForecast(produce, 'Delhi', 7);
 
     loading.style.display = 'none';
     content.style.display = 'block';
