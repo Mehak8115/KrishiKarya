@@ -807,38 +807,6 @@ window.kkMarkAllRead = async function() {
 };
 
 /* ─── Notification badge polling (every 30s) ────────────── */
-
-async function pollNotifications() {
-  if (!window.kkState.token) return;
-
-  try {
-    const { unread } = await api.notifications.count();
-    const prev = (window.kkState.notifications || [])
-      .filter(n => !n.read).length;
-
-    if (unread !== prev) {
-      window.kkState.notifications = Array(unread).fill({ read: false });
-
-      const badge = document.querySelector('.kk-notif-badge');
-      const btn = document.querySelector('.kk-icon-btn[aria-label="Notifications"]') ||
-                  document.querySelector('.kk-icon-btn');
-
-      if (unread > 0) {
-        if (badge) {
-          badge.textContent = unread;
-        } else if (btn) {
-          const span = document.createElement('span');
-          span.className = 'kk-notif-badge';
-          span.textContent = unread;
-          btn.style.position = 'relative';
-          btn.appendChild(span);
-        }
-      } else {
-        if (badge) badge.remove();
-      }
-    }
-  } catch(_) {}
-}
 window.kkMarkRead = async function(id, el) {
   try {
     await api.notifications.markRead(id);
