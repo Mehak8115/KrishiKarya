@@ -66,6 +66,17 @@ export const api = {
     async updateMy(data) { return req('PUT',  '/farmers/my', data); },
     async update(id,d)   { return req('PUT',  `/farmers/${id}`, d); },
   },
+  retailers: {
+    async my() {
+        return req('GET', '/retailers/my');
+    },
+    async create(data) {
+        return req('POST', '/retailers', data);
+    },
+    async updateMy(data) {
+        return req('PUT', '/retailers/my', data);
+    },
+},
 
   orders: {
     async list()              { return req('GET',  '/orders'); },

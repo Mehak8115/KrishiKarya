@@ -16,13 +16,20 @@ import { farmerAdvisoryView, farmerSustainabilityView,
          farmerNotificationsView, farmerSettingsView } from './views/farmer/farmer-misc.js';
 
 // Retailer views
+import { retailerAIView } from './views/retailer/retailer-ai.js';
+import { retailerBrowseView } from './views/retailer/retailer-browse.js';
 import { retailerDashboardView } from './views/retailer/retailer-dashboard.js';
-import { retailerBrowseView }    from './views/retailer/retailer-browse.js?v=20261129-admin28';
-import { retailerAIView }        from './views/retailer/retailer-ai.js';
-import { retailerDemandView }    from './views/retailer/retailer-demand.js';
-import { retailerRequirementsView, retailerProcurementView, retailerOrdersView,
-         retailerLogisticsView, retailerSustainabilityView,
-         retailerNotificationsView, retailerSettingsView } from './views/retailer/retailer-misc.js';
+import { retailerDemandView } from './views/retailer/retailer-demand.js';
+import {
+  retailerRequirementsView,
+  retailerProcurementView,
+  retailerOrdersView,
+  retailerLogisticsView,
+  retailerSustainabilityView,
+  retailerNotificationsView,
+  retailerSettingsView,
+  retailerProfileView
+} from './views/retailer/retailer-misc.js';
 
 // Admin views
 import { adminDashboardView }  from './views/admin/admin-dashboard.js?v=20261129-admin28';
@@ -114,7 +121,7 @@ async function getView(page, role) {
   if (page === 'retailer-sustainability') return retailerSustainabilityView();
   if (page === 'retailer-notifications') return retailerNotificationsView();
   if (page === 'retailer-settings')   return retailerSettingsView();
-
+  if (page === 'retailer-profile')    return await retailerProfileView();
   // Admin
   if (page === 'admin-dashboard')     return await adminDashboardView();
   if (page === 'admin-farmers' || page === 'admin-verify') return await adminUsersView('farmer');
@@ -177,7 +184,7 @@ function reRenderSidebar() {
 window.kkNav = function(page) {
   window.kkState.page = page;
   window.kkState.sidebarOpen = false;
-  window.scrollTo({ top:0, behavior:'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   render();
 };
 
@@ -498,25 +505,14 @@ try {
     farmerLat = myProfile.latitude;
     farmerLng = myProfile.longitude;
     farmerName = myProfile.name;
-    farmerLoc = myProfile.location;
-  }
-} catch (error) {
-  console.error('Could not load farmer location:', error);
-}
+    farmerLoc  = myProfile.location;
+  } catch(_) {}
 
-  
- 
-  // Fallback: guess from location string if coordinates are missing
-if (farmerLat == null || farmerLng == null) {
-  const guess = _guessCoords(farmerLoc);
-  if (guess) {
-    [farmerLat, farmerLng] = guess;
+  // Fallback: guess from location string
+  if (!farmerLat || !farmerLng) {
+    const guess = _guessCoords(farmerLoc);
+    if (guess) { [farmerLat, farmerLng] = guess; }
   }
-}
-
-// Convert coordinates to numbers
-farmerLat = Number(farmerLat);
-farmerLng = Number(farmerLng);
 
 // Destination: guess from delivery address
 let destLat = null, destLng = null;
@@ -753,7 +749,84 @@ window.kkFilterTable = function(q, tableId) {
   });
 };
 
-/* ─── Notification handlers ─────────────────────────────── */
+/* ─── Procurement Request handlers ──────────────────────── */
+
+window.kkSendProcurementRequest = async function(
+  produceId, produceName, price, quantity
+) {
+  if (!window.kkState.token) {
+    kkShowToast('Please log in to send a request.');
+    return;
+  }
+
+  if (window.kkState.user?.role !== 'retailer') {
+    kkShowToast('Only retailers can send procurement requests.');
+    return;
+  }
+
+  if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
+    kkShowToast('No available stock for this request.');
+    return;
+  }
+
+  try {
+    await api.procurement.create({
+      produce_id: produceId,
+      produce_name: produceName,
+      quantity: Number(quantity),
+      price: parseFloat(price) || 0,
+      message: `I would like to procure ${produceName}. Please confirm availability.`,
+    });
+
+    kkShowToast(`✅ Request sent for ${produceName}! The farmer will be notified.`);
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkAcceptRequest = async function(reqId) {
+  try {
+    await api.procurement.updateStatus(reqId, 'accepted');
+    kkShowToast('✅ Request accepted! Retailer has been notified.');
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkDeclineRequest = async function(reqId) {
+  try {
+    await api.procurement.updateStatus(reqId, 'declined');
+    kkShowToast('❌ Request declined. Retailer has been notified.');
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkMarketFilter = function(q) {
+  const grid = document.getElementById('marketplace-grid');
+  if (!grid) return;
+
+  const ql = q.toLowerCase();
+
+  grid.querySelectorAll('[data-name]').forEach(card => {
+    card.style.display =
+      card.dataset.name?.toLowerCase().includes(ql) ? '' : 'none';
+  });
+};
+
+window.kkMarketCategory = function(cat) {
+  render();
+};
+
+window.kkMarketGrade = function(grade) {
+  render();
+};
+
+
+/* ─── Notification badge polling (every 30s) ────────────── */
 window.kkMarkRead = async function(id, el) {
   try {
     await api.notifications.markRead(id);
@@ -812,10 +885,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const role = window.kkState.user?.role;
   window.kkState.page = defaultPage(role);
 
-  // Load demand on retailer default
-  if (role === 'retailer') {
-    await window.kkSelectDemand('tomato');
-  }
-
+  // Render the dashboard first
   await render();
+
+  // Load retailer demand after the initial page is visible
+  if (role === 'retailer') {
+    window.kkSelectDemand('tomato');
+  }
 });
