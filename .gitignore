@@ -1,0 +1,21 @@
+# Virtual environments
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large zip files
+*.zip
+
+# Byte-compiled
+*.py[cod]
+*$py.class
