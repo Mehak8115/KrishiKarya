@@ -3,7 +3,7 @@ from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -43,7 +43,75 @@ async def _order_query(db: AsyncSession, user: User):
             .distinct()
         )
     raise HTTPException(status_code=403, detail="Unsupported user role")
+async def _add_farmer_locations(order: Order, db: AsyncSession):
+    produce_ids = [
+        item.produce_id
+        for item in order.items
+        if item.produce_id
+    ]
 
+    farmers_by_id = {}
+
+    if produce_ids:
+        result = await db.execute(
+            select(Produce).where(Produce.id.in_(produce_ids))
+        )
+        produce_rows = result.scalars().all()
+
+        farmer_ids = {
+            p.farmer_id for p in produce_rows if p.farmer_id
+        }
+        owner_ids = {
+            p.owner_user_id for p in produce_rows if p.owner_user_id
+        }
+
+        conditions = []
+        if farmer_ids:
+            conditions.append(Farmer.id.in_(farmer_ids))
+        if owner_ids:
+            conditions.append(Farmer.user_id.in_(owner_ids))
+
+        if conditions:
+            result = await db.execute(
+                select(Farmer).where(or_(*conditions))
+            )
+            farmers = result.scalars().all()
+
+            for farmer in farmers:
+                farmers_by_id[str(farmer.id)] = farmer
+
+            farmers_by_user = {
+                str(f.user_id): f for f in farmers if f.user_id
+            }
+
+            locations = []
+            seen = set()
+
+            for produce in produce_rows:
+                farmer = None
+
+                if produce.farmer_id:
+                    farmer = farmers_by_id.get(str(produce.farmer_id))
+
+                if not farmer and produce.owner_user_id:
+                    farmer = farmers_by_user.get(str(produce.owner_user_id))
+
+                if farmer and str(farmer.id) not in seen:
+                    seen.add(str(farmer.id))
+                    locations.append({
+                        "farmer_id": farmer.id,
+                        "name": farmer.name,
+                        "location": farmer.location,
+                        "state": farmer.state,
+                        "latitude": farmer.latitude,
+                        "longitude": farmer.longitude,
+                    })
+
+            return OrderOut.model_validate(order).model_copy(
+                update={"farmer_locations": locations}
+            )
+
+    return OrderOut.model_validate(order)
 
 @router.get("", response_model=List[OrderOut])
 async def list_orders(
@@ -53,7 +121,11 @@ async def list_orders(
     result = await db.execute(
         (await _order_query(db, current_user)).order_by(Order.created_at.desc())
     )
-    return result.scalars().unique().all()
+    orders = result.scalars().unique().all()
+    return [
+        await _add_farmer_locations(order, db)
+        for order in orders
+    ]
 
 
 @router.post("", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
@@ -172,7 +244,7 @@ async def get_order(
     )
     if not allowed:
         raise HTTPException(status_code=403, detail="You may only view your own order or a request for your listing")
-    return order
+    return await _add_farmer_locations(order, db)
 
 
 @router.put("/{order_id}/status", response_model=OrderOut)

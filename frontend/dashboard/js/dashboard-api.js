@@ -80,6 +80,7 @@ export const api = {
 
   orders: {
     async list()              { return req('GET',  '/orders'); },
+    async get(id) {return req('GET', `/orders/${id}`);},
     async create(data)        { return req('POST', '/orders', data); },
     async updateStatus(id, s) { return req('PUT',  `/orders/${id}/status`, { status: s }); },
   },
