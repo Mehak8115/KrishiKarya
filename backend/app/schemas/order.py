@@ -24,6 +24,14 @@ class OrderItemOut(BaseModel):
 class OrderCreate(BaseModel):
     items: List[OrderItemCreate]
     delivery_address: Optional[str] = None
+    
+class FarmerLocationOut(BaseModel):
+    farmer_id: UUID
+    name: str
+    location: Optional[str] = None
+    state: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
 class OrderOut(BaseModel):
@@ -35,6 +43,7 @@ class OrderOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     items: List[OrderItemOut] = []
+    farmer_locations: List[FarmerLocationOut] = []
 
     model_config = {"from_attributes": True}
 
