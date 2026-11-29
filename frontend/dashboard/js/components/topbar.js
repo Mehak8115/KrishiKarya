@@ -22,13 +22,12 @@ const PAGE_TITLES = {
   'retailer-sustainability':'Sustainability','retailer-notifications':'Notifications',
   'retailer-settings':'Settings',
   'admin-farmers':'Manage Farmers','admin-retailers':'Manage Retailers',
-  'admin-verify':'User Verification','admin-produce':'Produce Listings',
-  'admin-categories':'Categories','admin-orders':'All Orders',
-  'admin-requests':'Procurement Requests','admin-ai-records':'AI Inspection Records',
-  'admin-ai-results':'Model Results','admin-demand':'Demand Trends',
-  'admin-proc-analytics':'Procurement Analytics','admin-sustainability':'Sustainability',
-  'admin-reports':'Reports','admin-settings':'System Settings',
-  'retailer-requirements':'Retailer Requirements',
+  'admin-produce':'Produce Listings','admin-categories':'Categories',
+  'admin-orders':'All Orders','admin-requests':'Procurement Requests',
+  'admin-ai-records':'AI Inspection Records','admin-ai-results':'Model Results',
+  'admin-demand':'Demand Trends','admin-proc-analytics':'Procurement Analytics',
+  'admin-sustainability':'Sustainability','admin-reports':'Reports',
+  'admin-settings':'System Settings',
 };
 
 export function topbarHTML() {
@@ -46,10 +45,13 @@ export function topbarHTML() {
     <button class="kk-topbar-burger" onclick="kkToggleSidebar()" aria-label="Menu">☰</button>
     <div class="kk-topbar-title">${title}</div>
     <div class="kk-topbar-actions">
+      <a href="../index.html" class="kk-btn secondary sm" style="text-decoration:none;gap:5px;">
+        🏠 Home
+      </a>
       <button class="kk-lang-btn" onclick="kkToggleLang()">
-        🌐 ${lang === 'en' ? 'EN' : 'हिंदी'}
+        🌐 <span>${lang === 'en' ? 'EN' : 'हिंदी'}</span> ▾
       </button>
-      <button class="kk-icon-btn" onclick="kkNav('${role}-notifications')" aria-label="Notifications">
+      <button class="kk-icon-btn" onclick="kkBellClick('${role}')" aria-label="Notifications" style="position:relative;">
         🔔
         ${notifCount > 0 ? `<span class="kk-notif-badge">${notifCount}</span>` : ''}
       </button>
@@ -59,10 +61,12 @@ export function topbarHTML() {
           <span class="user-name">${name.split(' ')[0]}</span>
           <span class="user-role" style="text-transform:capitalize;">${role}</span>
         </div>
-        ▾
+        <span style="font-size:.7rem;color:var(--kk-muted);margin-left:2px;">▾</span>
         <div class="kk-user-dropdown" id="userDropdown">
           <a onclick="kkNav('${role}-profile')">👤 &nbsp;${dt('profile')}</a>
           <a onclick="kkNav('${role}-settings')">⚙️ &nbsp;${dt('settings')}</a>
+          <div class="divider"></div>
+          <a href="../index.html" style="color:var(--kk-green-deep);">🏠 &nbsp;Go to Website</a>
           <div class="divider"></div>
           <button class="logout-btn" onclick="kkLogout()">🚪 &nbsp;${dt('logout')}</button>
         </div>

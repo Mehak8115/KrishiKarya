@@ -1,18 +1,52 @@
-import { dt } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js?v=20261128-fix';
+import { dt } from '../../dashboard-i18n.js?v=20261129-admin28';
+import { api } from '../../dashboard-api.js?v=20261129-admin28';
 import { renderTable } from '../../components/table.js';
 import { toolBadge, gradeBadge, badge, statusDot } from '../../components/badges.js';
-import { renderBarChart, renderLineChart, renderDonutChart } from '../../components/charts.js';
+import { renderBarChart, renderLineChart, renderDonutChart } from '../../components/charts.js?v=20261129-admin28';
+import { translateProduce, translateCategory, translateUnit } from '../../translations.js?v=20261129-admin28';
 
 export async function adminProduceView() {
   let items = [], error = '';
   try { items = await api.admin.allProduce(); } catch(e) { error = e.message; }
+
+  const CATEGORIES = [
+    { key: null,        label: '📋 All',        icon: '📋' },
+    { key: 'fruit',     label: '🍎 Fruits',     icon: '🍎' },
+    { key: 'vegetable', label: '🥦 Vegetables', icon: '🥦' },
+    { key: 'spice',     label: '🌶 Spices',     icon: '🌶' },
+    { key: 'grain',     label: '🌾 Grains',     icon: '🌾' },
+  ];
+
+  // Normalize category from DB (lowercase, singular matching)
+  function matchCat(item, key) {
+    if (!key) return true;
+    const c = (item.category || '').toLowerCase();
+    // match plural and singular variants
+    if (key === 'fruit')     return c === 'fruit'     || c === 'fruits';
+    if (key === 'vegetable') return c === 'vegetable' || c === 'vegetables' || c === 'veggie' || c === 'veggies';
+    if (key === 'spice')     return c === 'spice'     || c === 'spices';
+    if (key === 'grain')     return c === 'grain'     || c === 'grains'     || c === 'cereal' || c === 'cereals';
+    return false;
+  }
+
+  const filtered = filterCategory ? items.filter(i => matchCat(i, filterCategory)) : items;
+
+  const catTabs = CATEGORIES.map(cat => {
+    const count = cat.key ? items.filter(i => matchCat(i, cat.key)).length : items.length;
+    const pageKey = cat.key ? `admin-cat-${cat.key === 'fruit' ? 'fruits' : cat.key === 'vegetable' ? 'vegetables' : cat.key === 'spice' ? 'spices' : 'grains'}` : 'admin-produce';
+    const isActive = filterCategory === cat.key;
+    return `<button class="kk-tab ${isActive ? 'active' : ''}" onclick="kkNav('${pageKey}')">${cat.label} (${count})</button>`;
+  }).join('');
+
+  const activeLabel = CATEGORIES.find(c => c.key === filterCategory)?.label || '📋 All';
+
+  const lang = window.kkState?.lang || 'en';
   const cols = [
-    { key:'name_en',   label:'Produce', render: r => `<strong>${r.name_en}</strong>${r.name_hi?`<br><small style="color:var(--kk-muted);">${r.name_hi}</small>`:''}` },
-    { key:'category',  label:dt('category') },
+    { key:'name_en',   label:dt('produce'), render: r => `<strong>${translateProduce(r.name_en, lang)}</strong>${r.name_hi && lang==='en'?`<br><small style="color:var(--kk-muted);">${r.name_hi}</small>`:''}` },
+    { key:'category',  label:dt('category'), render: r => `<span style="text-transform:capitalize;">${translateCategory(r.category, lang) || '—'}</span>` },
     { key:'grade',     label:dt('grade'), render: r => gradeBadge(r.grade) },
-    { key:'price',     label:dt('price'), render: r => `₹${r.price}/${r.unit?.replace('per_','')||'kg'}` },
-    { key:'stock_kg',  label:'Stock',    render: r => `${r.stock_kg} kg` },
+    { key:'price',     label:dt('price'), render: r => `₹${r.price}${translateUnit('/kg', lang)}` },
+    { key:'stock_kg',  label:dt('stockKg'), render: r => `${r.stock_kg} ${translateUnit('kg', lang)}` },
     { key:'location',  label:dt('location') },
     { key:'farmer_name', label:dt('farmer') },
     { key:'is_active', label:dt('status'), render: r => statusDot(r.is_active) },

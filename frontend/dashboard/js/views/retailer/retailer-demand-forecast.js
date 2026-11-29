@@ -1,9 +1,9 @@
-// ============================================================
+﻿// ============================================================
 // Retailer Demand Forecast View
 // ============================================================
 import { t } from '../../dashboard-i18n.js';
 import { api } from '../../dashboard-api.js?v=20261128-fix';
-import { renderLineChart, renderBarChart } from '../../components/charts.js';
+import { renderLineChart, renderBarChart } from '../../components/charts.js?v=20261129-admin28';
 import { renderTable } from '../../components/table.js';
 
 const PRODUCE_OPTIONS = ['tomato','onion','potato','wheat','mango','cauliflower','carrot','rice'];

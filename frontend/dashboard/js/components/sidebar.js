@@ -1,4 +1,4 @@
-import { dt } from '../dashboard-i18n.js';
+import { dt } from '../dashboard-i18n.js?v=20261129-admin28';
 
 const FARMER_NAV = [
   { key:'farmer-dashboard', icon:'🏠', label:'dashboard' },
@@ -165,7 +165,6 @@ export function sidebarHTML() {
       ${navItems(nav)}
     </nav>
     <div class="kk-sidebar-footer">
-      <button onclick="kkNav('${role}-settings')">⚙️ &nbsp;${dt('settings')}</button>
       <button onclick="kkLogout()" style="color:rgba(255,120,120,.8);">🚪 &nbsp;${dt('logout')}</button>
     </div>
   </aside>`;

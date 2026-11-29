@@ -1,5 +1,5 @@
-import { dt } from '../../dashboard-i18n.js';
-import { api } from '../../dashboard-api.js?v=20261128-fix';
+import { dt } from '../../dashboard-i18n.js?v=20261129-admin28';
+import { api } from '../../dashboard-api.js?v=20261129-admin28';
 import { renderTable } from '../../components/table.js';
 import { badge, statusDot } from '../../components/badges.js';
 

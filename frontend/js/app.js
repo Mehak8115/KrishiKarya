@@ -1,9 +1,9 @@
-import { headerHTML } from './components/header.js';
+﻿import { headerHTML } from './components/header.js';
 import { footerHTML } from './components/footer.js';
 import { loginModalHTML, searchOverlayHTML, apiLogin, apiRegister } from './components/modal.js';
 import { showToast } from './components/toast.js';
-import { homeView } from './views/home.js';
-import { marketplaceView } from './views/marketplace.js';
+import { homeView } from './views/home.js?v=20261129-lp15';
+import { marketplaceView } from './views/marketplace.js?v=20261129-lp15';
 import { aiToolView, processFile } from './views/ai-tool.js';
 import { cartView } from './views/cart.js';
 import { howItWorksView } from './views/how-it-works.js';
@@ -69,7 +69,9 @@ async function loadProduceListings() {
     const response = await fetch(`${API}/produce?limit=200`);
     if (!response.ok) throw new Error(`Could not load produce listings (HTTP ${response.status})`);
     const rows = await response.json();
-    window.state.produceListings = rows.map(row => ({
+
+    // Map all rows
+    const all = rows.map(row => ({
       id: row.id,
       name: { en: row.name_en, hi: row.name_hi || row.name_en },
       icon: row.icon || 'leaf',
@@ -83,6 +85,25 @@ async function loadProduceListings() {
       stockKg: Number(row.stock_kg),
       listedAt: row.listed_at,
     }));
+
+    // Deduplicate: keep one entry per produce name (prefer Grade A, then highest stock)
+    const seen = new Map();
+    all.forEach(p => {
+      const key = p.name.en.trim().toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, p);
+      } else {
+        const existing = seen.get(key);
+        // Prefer Grade A > B > C, then higher stock
+        const gradeScore = g => ({ A:3, B:2, C:1 }[g] || 0);
+        if (gradeScore(p.grade) > gradeScore(existing.grade) ||
+           (p.grade === existing.grade && p.stockKg > existing.stockKg)) {
+          seen.set(key, p);
+        }
+      }
+    });
+
+    window.state.produceListings = [...seen.values()];
     window.state.produceLoaded = true;
     window.state.cart = window.state.cart.filter(item =>
       window.state.produceListings.some(produce => produce.id === item.id)

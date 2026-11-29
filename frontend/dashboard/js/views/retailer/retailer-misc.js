@@ -55,10 +55,17 @@ export function retailerRequirementsView(mode = 'active') {
   }
 
   const mockReqs = [
-    { id:'r1', produce:'Tomato',  qty:'500 kg',  grade:'B', location:'Maharashtra', date:'2026-10-15', status:'active' },
-    { id:'r2', produce:'Onion',   qty:'1000 kg', grade:'A', location:'Nashik',      date:'2026-10-20', status:'active' },
-    { id:'r3', produce:'Potato',  qty:'300 kg',  grade:'B', location:'UP',          date:'2026-09-30', status:'cancelled' },
+    { id:'r1', produce:'Tomato',      qty:'500 kg',  grade:'B', location:'Maharashtra', date:'2026-10-15', status:'active' },
+    { id:'r2', produce:'Onion',       qty:'1000 kg', grade:'A', location:'Nashik',      date:'2026-10-20', status:'active' },
+    { id:'r3', produce:'Potato',      qty:'300 kg',  grade:'B', location:'UP',          date:'2026-09-30', status:'cancelled' },
+    { id:'r4', produce:'Cauliflower', qty:'200 kg',  grade:'A', location:'Bihar',       date:'2026-11-05', status:'active' },
+    { id:'r5', produce:'Carrot',      qty:'150 kg',  grade:'A', location:'Punjab',      date:'2026-11-10', status:'active' },
   ];
+  const displayReqs = mode === 'history'
+    ? mockReqs.filter(r => r.status === 'cancelled')
+    : mode === 'active'
+    ? mockReqs.filter(r => r.status === 'active')
+    : mockReqs;
   const cols = [
     { key:'produce',  label:dt('produce') },
     { key:'qty',      label:dt('quantity') },
@@ -73,9 +80,9 @@ export function retailerRequirementsView(mode = 'active') {
   <div class="kk-page-header"><h1>${dt('myRequirements')}</h1></div>
   <div class="kk-tabs">${tabs}</div>
   <div class="kk-panel">
-    <div class="kk-panel-header"><h2>${mode === 'history' ? '📋 History' : '✅ Active Requirements'} (${mockReqs.length})</h2></div>
+    <div class="kk-panel-header"><h2>${mode === 'history' ? '📋 History' : '✅ Active Requirements'} (${displayReqs.length})</h2></div>
     <div class="kk-panel-body" style="padding:0;">
-      ${renderTable({ columns: cols, rows: mockReqs, emptyMessage: dt('noData') })}
+      ${renderTable({ columns: cols, rows: displayReqs, emptyMessage: dt('noData') })}
     </div>
   </div>`;
 }
