@@ -480,7 +480,6 @@ async function _kkShowMapInternal(orderId, deliveryAddress, isRetailer = false) 
   if (infoDiv) infoDiv.textContent = 'Loading map…';
 
   // Get farmer location from API
-  // Get farmer location from API
 let farmerLat = null, farmerLng = null;
 let farmerName = 'Your Farm', farmerLoc = '';
 let farmerLocations = [];
@@ -495,8 +494,8 @@ try {
     );
 
     if (farmer) {
-      farmerLat = Number(farmer.latitude);
-      farmerLng = Number(farmer.longitude);
+      farmerLat = farmer.latitude;
+      farmerLng = farmer.longitude;
       farmerName = farmer.name || 'Farmer';
       farmerLoc = farmer.location || '';
     }
@@ -505,15 +504,23 @@ try {
     farmerLat = myProfile.latitude;
     farmerLng = myProfile.longitude;
     farmerName = myProfile.name;
-    farmerLoc  = myProfile.location;
-  } catch(_) {}
-
-  // Fallback: guess from location string
-  if (!farmerLat || !farmerLng) {
-    const guess = _guessCoords(farmerLoc);
-    if (guess) { [farmerLat, farmerLng] = guess; }
+    farmerLoc = myProfile.location;
   }
+} catch (error) {
+  console.error('Could not load farmer location:', error);
+}
 
+// Fallback: guess from location string
+if (farmerLat == null || farmerLng == null) {
+  const guess = _guessCoords(farmerLoc);
+  if (guess) {
+    [farmerLat, farmerLng] = guess;
+  }
+}
+
+// Convert valid coordinates to numbers
+if (farmerLat != null) farmerLat = Number(farmerLat);
+if (farmerLng != null) farmerLng = Number(farmerLng);
 // Destination: guess from delivery address
 let destLat = null, destLng = null;
 const destGuess = _guessCoords(deliveryAddress);

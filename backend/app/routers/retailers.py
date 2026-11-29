@@ -31,8 +31,9 @@ async def get_my_retailer_profile(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    
     check_retailer_role(current_user)
-    print("GET RETAILER USER ID:", current_user.id)
+    
     result = await db.execute(
         select(Retailer).where(
             Retailer.user_id == current_user.id
@@ -61,7 +62,6 @@ async def create_retailer_profile(
     current_user: User = Depends(get_current_user),
 ):
     check_retailer_role(current_user)
-    print("POST RETAILER USER ID:", current_user.id)
 
     existing_profile = await db.execute(
         select(Retailer).where(
