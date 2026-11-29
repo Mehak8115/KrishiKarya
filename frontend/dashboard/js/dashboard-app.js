@@ -16,13 +16,20 @@ import { farmerAdvisoryView, farmerSustainabilityView,
          farmerNotificationsView, farmerSettingsView } from './views/farmer/farmer-misc.js';
 
 // Retailer views
+import { retailerAIView } from './views/retailer/retailer-ai.js';
+import { retailerBrowseView } from './views/retailer/retailer-browse.js';
 import { retailerDashboardView } from './views/retailer/retailer-dashboard.js';
-import { retailerBrowseView }    from './views/retailer/retailer-browse.js?v=20261129-admin28';
-import { retailerAIView }        from './views/retailer/retailer-ai.js';
-import { retailerDemandView }    from './views/retailer/retailer-demand.js';
-import { retailerRequirementsView, retailerProcurementView, retailerOrdersView,
-         retailerLogisticsView, retailerSustainabilityView,
-         retailerNotificationsView, retailerSettingsView } from './views/retailer/retailer-misc.js';
+import { retailerDemandView } from './views/retailer/retailer-demand.js';
+import {
+  retailerRequirementsView,
+  retailerProcurementView,
+  retailerOrdersView,
+  retailerLogisticsView,
+  retailerSustainabilityView,
+  retailerNotificationsView,
+  retailerSettingsView,
+  retailerProfileView
+} from './views/retailer/retailer-misc.js';
 
 // Admin views
 import { adminDashboardView }  from './views/admin/admin-dashboard.js?v=20261129-admin28';
@@ -114,7 +121,7 @@ async function getView(page, role) {
   if (page === 'retailer-sustainability') return retailerSustainabilityView();
   if (page === 'retailer-notifications') return retailerNotificationsView();
   if (page === 'retailer-settings')   return retailerSettingsView();
-
+  if (page === 'retailer-profile')    return await retailerProfileView();
   // Admin
   if (page === 'admin-dashboard')     return await adminDashboardView();
   if (page === 'admin-farmers' || page === 'admin-verify') return await adminUsersView('farmer');
@@ -174,7 +181,7 @@ function reRenderSidebar() {
 window.kkNav = function(page) {
   window.kkState.page = page;
   window.kkState.sidebarOpen = false;
-  window.scrollTo({ top:0, behavior:'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   render();
 };
 
@@ -781,31 +788,6 @@ window.kkMarketGrade = function(grade) {
 };
 
 
-/* ─── Notification handlers ─────────────────────────────── */
-
-window.kkMarkRead = async function(id, el) {
-  try {
-    await api.notifications.markRead(id);
-
-    if (el) {
-      el.style.background = '';
-      const b = el.querySelector('.kk-badge');
-      if (b) b.remove();
-    }
-  } catch(_) {}
-};
-
-window.kkMarkAllRead = async function() {
-  try {
-    await api.notifications.markAllRead();
-    window.kkState.notifications = [];
-    kkShowToast('All notifications marked as read.');
-    render();
-  } catch(_) {
-    kkShowToast('Could not mark notifications as read.');
-  }
-};
-
 /* ─── Notification badge polling (every 30s) ────────────── */
 window.kkMarkRead = async function(id, el) {
   try {
@@ -865,10 +847,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const role = window.kkState.user?.role;
   window.kkState.page = defaultPage(role);
 
-  // Load demand on retailer default
-  if (role === 'retailer') {
-    await window.kkSelectDemand('tomato');
-  }
-
+  // Render the dashboard first
   await render();
+
+  // Load retailer demand after the initial page is visible
+  if (role === 'retailer') {
+    window.kkSelectDemand('tomato');
+  }
 });

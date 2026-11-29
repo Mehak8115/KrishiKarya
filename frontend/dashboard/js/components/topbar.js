@@ -10,7 +10,7 @@ const PAGE_TITLES = {
   'farmer-advisory':'Advisory','farmer-procurement':'Procurement',
   'retailer-requirements':'Retailer Requirements','farmer-matched':'Matched Retailers',
   'farmer-requests':'Procurement Requests','farmer-orders':'Orders',
-  'farmer-logistics':'Logistics','farmer-sustainability':'Sustainability',
+  'farmer-logistics':'Logistics','retailer-profile': 'My Profile','farmer-sustainability':'Sustainability',
   'farmer-notifications':'Notifications','farmer-settings':'Settings',
   'retailer-add-req':'Add Requirement','retailer-active-req':'Active Requirements',
   'retailer-req-history':'Requirement History','retailer-browse':'Browse Produce',
