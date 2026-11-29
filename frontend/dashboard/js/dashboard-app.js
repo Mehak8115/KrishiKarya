@@ -16,13 +16,20 @@ import { farmerAdvisoryView, farmerSustainabilityView,
          farmerNotificationsView, farmerSettingsView } from './views/farmer/farmer-misc.js';
 
 // Retailer views
+import { retailerAIView } from './views/retailer/retailer-ai.js';
+import { retailerBrowseView } from './views/retailer/retailer-browse.js';
 import { retailerDashboardView } from './views/retailer/retailer-dashboard.js';
-import { retailerBrowseView }    from './views/retailer/retailer-browse.js?v=20261129-admin28';
-import { retailerAIView }        from './views/retailer/retailer-ai.js';
-import { retailerDemandView }    from './views/retailer/retailer-demand.js';
-import { retailerRequirementsView, retailerProcurementView, retailerOrdersView,
-         retailerLogisticsView, retailerSustainabilityView,
-         retailerNotificationsView, retailerSettingsView } from './views/retailer/retailer-misc.js';
+import { retailerDemandView } from './views/retailer/retailer-demand.js';
+import {
+  retailerRequirementsView,
+  retailerProcurementView,
+  retailerOrdersView,
+  retailerLogisticsView,
+  retailerSustainabilityView,
+  retailerNotificationsView,
+  retailerSettingsView,
+  retailerProfileView
+} from './views/retailer/retailer-misc.js';
 
 // Admin views
 import { adminDashboardView }  from './views/admin/admin-dashboard.js?v=20261129-admin28';
@@ -114,7 +121,7 @@ async function getView(page, role) {
   if (page === 'retailer-sustainability') return retailerSustainabilityView();
   if (page === 'retailer-notifications') return retailerNotificationsView();
   if (page === 'retailer-settings')   return retailerSettingsView();
-
+  if (page === 'retailer-profile')    return await retailerProfileView();
   // Admin
   if (page === 'admin-dashboard')     return await adminDashboardView();
   if (page === 'admin-farmers' || page === 'admin-verify') return await adminUsersView('farmer');
@@ -177,7 +184,7 @@ function reRenderSidebar() {
 window.kkNav = function(page) {
   window.kkState.page = page;
   window.kkState.sidebarOpen = false;
-  window.scrollTo({ top:0, behavior:'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   render();
 };
 
@@ -453,13 +460,14 @@ async function _loadLeaflet() {
 
 window._kkMap = null;
 window.kkShowRouteMap = async function(orderId, deliveryAddress) {
-  await _kkShowMapInternal(orderId, deliveryAddress);
-};
-window.kkShowRetailerRouteMap = async function(orderId, deliveryAddress) {
-  await _kkShowMapInternal(orderId, deliveryAddress);
+  await _kkShowMapInternal(orderId, deliveryAddress, false);
 };
 
-async function _kkShowMapInternal(orderId, deliveryAddress) {
+window.kkShowRetailerRouteMap = async function(orderId, deliveryAddress) {
+  await _kkShowMapInternal(orderId, deliveryAddress, true);
+};
+
+async function _kkShowMapInternal(orderId, deliveryAddress, isRetailer = false) {
   const container = document.getElementById('kk-map-container');
   const mapDiv    = document.getElementById('kk-map');
   const infoDiv   = document.getElementById('kk-route-info');
@@ -472,34 +480,75 @@ async function _kkShowMapInternal(orderId, deliveryAddress) {
   if (infoDiv) infoDiv.textContent = 'Loading map…';
 
   // Get farmer location from API
-  let farmerLat = null, farmerLng = null, farmerName = 'Your Farm', farmerLoc = '';
-  try {
+let farmerLat = null, farmerLng = null;
+let farmerName = 'Your Farm', farmerLoc = '';
+let farmerLocations = [];
+
+try {
+  if (isRetailer) {
+    const order = await api.orders.get(orderId);
+    farmerLocations = order.farmer_locations || [];
+
+    const farmer = farmerLocations.find(f =>
+      f.latitude != null && f.longitude != null
+    );
+
+    if (farmer) {
+      farmerLat = farmer.latitude;
+      farmerLng = farmer.longitude;
+      farmerName = farmer.name || 'Farmer';
+      farmerLoc = farmer.location || '';
+    }
+  } else {
     const myProfile = await api.farmers.my();
-    farmerLat  = myProfile.latitude;
-    farmerLng  = myProfile.longitude;
+    farmerLat = myProfile.latitude;
+    farmerLng = myProfile.longitude;
     farmerName = myProfile.name;
-    farmerLoc  = myProfile.location;
-  } catch(_) {}
+    farmerLoc = myProfile.location;
+  }
+} catch (error) {
+  console.error('Could not load farmer location:', error);
+}
 
-  // Fallback: guess from location string
-  if (!farmerLat || !farmerLng) {
-    const guess = _guessCoords(farmerLoc);
-    if (guess) { [farmerLat, farmerLng] = guess; }
+// Fallback: guess from location string
+if (farmerLat == null || farmerLng == null) {
+  const guess = _guessCoords(farmerLoc);
+  if (guess) {
+    [farmerLat, farmerLng] = guess;
+  }
+}
+
+// Convert valid coordinates to numbers
+if (farmerLat != null) farmerLat = Number(farmerLat);
+if (farmerLng != null) farmerLng = Number(farmerLng);
+// Destination: guess from delivery address
+let destLat = null, destLng = null;
+const destGuess = _guessCoords(deliveryAddress);
+
+if (destGuess) {
+  [destLat, destLng] = destGuess;
+}
+
+// Validate farmer coordinates
+if (!Number.isFinite(farmerLat) || !Number.isFinite(farmerLng)) {
+  if (infoDiv) {
+    infoDiv.textContent = isRetailer
+      ? '⚠ The farmer linked to this order has no valid location coordinates. Ask the farmer to update their profile.'
+      : '⚠ Your farm location is not set. Update your profile with valid latitude and longitude.';
+  }
+  return;
+}
+
+// Validate destination coordinates
+if (!Number.isFinite(destLat) || !Number.isFinite(destLng)) {
+  if (infoDiv) {
+    infoDiv.textContent =
+      `⚠ Could not determine delivery coordinates from "${deliveryAddress}". Showing an approximate location instead.`;
   }
 
-  // Destination: guess from delivery address
-  let destLat = null, destLng = null;
-  const destGuess = _guessCoords(deliveryAddress);
-  if (destGuess) { [destLat, destLng] = destGuess; }
-
-  if (!farmerLat || !farmerLng) {
-    if (infoDiv) infoDiv.innerHTML = '<span style="color:var(--kk-danger)">⚠ Farmer location not set. Update your profile with latitude/longitude to use the route map.</span>';
-    return;
-  }
-  if (!destLat || !destLng) {
-    if (infoDiv) infoDiv.innerHTML = `<span style="color:var(--kk-warn)">⚠ Could not determine delivery coordinates from "${deliveryAddress}". Showing only farm location.</span>`;
-    destLat = farmerLat + 0.5; destLng = farmerLng + 0.5; // approximate offset
-  }
+  destLat = farmerLat + 0.5;
+  destLng = farmerLng + 0.5;
+}
 
   if (titleEl) titleEl.textContent = `🗺 Route: ${farmerName} → Delivery`;
 
@@ -707,7 +756,84 @@ window.kkFilterTable = function(q, tableId) {
   });
 };
 
-/* ─── Notification handlers ─────────────────────────────── */
+/* ─── Procurement Request handlers ──────────────────────── */
+
+window.kkSendProcurementRequest = async function(
+  produceId, produceName, price, quantity
+) {
+  if (!window.kkState.token) {
+    kkShowToast('Please log in to send a request.');
+    return;
+  }
+
+  if (window.kkState.user?.role !== 'retailer') {
+    kkShowToast('Only retailers can send procurement requests.');
+    return;
+  }
+
+  if (!Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
+    kkShowToast('No available stock for this request.');
+    return;
+  }
+
+  try {
+    await api.procurement.create({
+      produce_id: produceId,
+      produce_name: produceName,
+      quantity: Number(quantity),
+      price: parseFloat(price) || 0,
+      message: `I would like to procure ${produceName}. Please confirm availability.`,
+    });
+
+    kkShowToast(`✅ Request sent for ${produceName}! The farmer will be notified.`);
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkAcceptRequest = async function(reqId) {
+  try {
+    await api.procurement.updateStatus(reqId, 'accepted');
+    kkShowToast('✅ Request accepted! Retailer has been notified.');
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkDeclineRequest = async function(reqId) {
+  try {
+    await api.procurement.updateStatus(reqId, 'declined');
+    kkShowToast('❌ Request declined. Retailer has been notified.');
+    render();
+  } catch(e) {
+    kkShowToast('Error: ' + e.message);
+  }
+};
+
+window.kkMarketFilter = function(q) {
+  const grid = document.getElementById('marketplace-grid');
+  if (!grid) return;
+
+  const ql = q.toLowerCase();
+
+  grid.querySelectorAll('[data-name]').forEach(card => {
+    card.style.display =
+      card.dataset.name?.toLowerCase().includes(ql) ? '' : 'none';
+  });
+};
+
+window.kkMarketCategory = function(cat) {
+  render();
+};
+
+window.kkMarketGrade = function(grade) {
+  render();
+};
+
+
+/* ─── Notification badge polling (every 30s) ────────────── */
 window.kkMarkRead = async function(id, el) {
   try {
     await api.notifications.markRead(id);
@@ -766,10 +892,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const role = window.kkState.user?.role;
   window.kkState.page = defaultPage(role);
 
-  // Load demand on retailer default
-  if (role === 'retailer') {
-    await window.kkSelectDemand('tomato');
-  }
-
+  // Render the dashboard first
   await render();
+
+  // Load retailer demand after the initial page is visible
+  if (role === 'retailer') {
+    window.kkSelectDemand('tomato');
+  }
 });

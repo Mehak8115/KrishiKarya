@@ -51,6 +51,23 @@ CREATE TABLE IF NOT EXISTS farmers (
     verified   BOOLEAN      NOT NULL DEFAULT FALSE,
     joined_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
+-- ─── RETAILERS ────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS retailers (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    business_name VARCHAR(255) NOT NULL,
+    phone VARCHAR(20) NOT NULL UNIQUE,
+    location VARCHAR(255) NOT NULL,
+    state VARCHAR(100) NOT NULL,
+    user_id UUID NOT NULL UNIQUE
+        REFERENCES users(id) ON DELETE CASCADE,
+    latitude FLOAT,
+    longitude FLOAT,
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_retailers_user_id
+ON retailers(user_id);
 
 -- ─── PRODUCE ──────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS produce (
