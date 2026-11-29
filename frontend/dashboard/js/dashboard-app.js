@@ -453,13 +453,14 @@ async function _loadLeaflet() {
 
 window._kkMap = null;
 window.kkShowRouteMap = async function(orderId, deliveryAddress) {
-  await _kkShowMapInternal(orderId, deliveryAddress);
-};
-window.kkShowRetailerRouteMap = async function(orderId, deliveryAddress) {
-  await _kkShowMapInternal(orderId, deliveryAddress);
+  await _kkShowMapInternal(orderId, deliveryAddress, false);
 };
 
-async function _kkShowMapInternal(orderId, deliveryAddress) {
+window.kkShowRetailerRouteMap = async function(orderId, deliveryAddress) {
+  await _kkShowMapInternal(orderId, deliveryAddress, true);
+};
+
+async function _kkShowMapInternal(orderId, deliveryAddress, isRetailer = false) {
   const container = document.getElementById('kk-map-container');
   const mapDiv    = document.getElementById('kk-map');
   const infoDiv   = document.getElementById('kk-route-info');
@@ -472,34 +473,79 @@ async function _kkShowMapInternal(orderId, deliveryAddress) {
   if (infoDiv) infoDiv.textContent = 'Loading map…';
 
   // Get farmer location from API
-  let farmerLat = null, farmerLng = null, farmerName = 'Your Farm', farmerLoc = '';
-  try {
+  // Get farmer location from API
+let farmerLat = null, farmerLng = null;
+let farmerName = 'Your Farm', farmerLoc = '';
+let farmerLocations = [];
+
+try {
+  if (isRetailer) {
+    const order = await api.orders.get(orderId);
+    farmerLocations = order.farmer_locations || [];
+
+    const farmer = farmerLocations.find(f =>
+      f.latitude != null && f.longitude != null
+    );
+
+    if (farmer) {
+      farmerLat = Number(farmer.latitude);
+      farmerLng = Number(farmer.longitude);
+      farmerName = farmer.name || 'Farmer';
+      farmerLoc = farmer.location || '';
+    }
+  } else {
     const myProfile = await api.farmers.my();
-    farmerLat  = myProfile.latitude;
-    farmerLng  = myProfile.longitude;
+    farmerLat = myProfile.latitude;
+    farmerLng = myProfile.longitude;
     farmerName = myProfile.name;
-    farmerLoc  = myProfile.location;
-  } catch(_) {}
+    farmerLoc = myProfile.location;
+  }
+} catch (error) {
+  console.error('Could not load farmer location:', error);
+}
 
-  // Fallback: guess from location string
-  if (!farmerLat || !farmerLng) {
-    const guess = _guessCoords(farmerLoc);
-    if (guess) { [farmerLat, farmerLng] = guess; }
+  
+ 
+  // Fallback: guess from location string if coordinates are missing
+if (farmerLat == null || farmerLng == null) {
+  const guess = _guessCoords(farmerLoc);
+  if (guess) {
+    [farmerLat, farmerLng] = guess;
+  }
+}
+
+// Convert coordinates to numbers
+farmerLat = Number(farmerLat);
+farmerLng = Number(farmerLng);
+
+// Destination: guess from delivery address
+let destLat = null, destLng = null;
+const destGuess = _guessCoords(deliveryAddress);
+
+if (destGuess) {
+  [destLat, destLng] = destGuess;
+}
+
+// Validate farmer coordinates
+if (!Number.isFinite(farmerLat) || !Number.isFinite(farmerLng)) {
+  if (infoDiv) {
+    infoDiv.textContent = isRetailer
+      ? '⚠ The farmer linked to this order has no valid location coordinates. Ask the farmer to update their profile.'
+      : '⚠ Your farm location is not set. Update your profile with valid latitude and longitude.';
+  }
+  return;
+}
+
+// Validate destination coordinates
+if (!Number.isFinite(destLat) || !Number.isFinite(destLng)) {
+  if (infoDiv) {
+    infoDiv.textContent =
+      `⚠ Could not determine delivery coordinates from "${deliveryAddress}". Showing an approximate location instead.`;
   }
 
-  // Destination: guess from delivery address
-  let destLat = null, destLng = null;
-  const destGuess = _guessCoords(deliveryAddress);
-  if (destGuess) { [destLat, destLng] = destGuess; }
-
-  if (!farmerLat || !farmerLng) {
-    if (infoDiv) infoDiv.innerHTML = '<span style="color:var(--kk-danger)">⚠ Farmer location not set. Update your profile with latitude/longitude to use the route map.</span>';
-    return;
-  }
-  if (!destLat || !destLng) {
-    if (infoDiv) infoDiv.innerHTML = `<span style="color:var(--kk-warn)">⚠ Could not determine delivery coordinates from "${deliveryAddress}". Showing only farm location.</span>`;
-    destLat = farmerLat + 0.5; destLng = farmerLng + 0.5; // approximate offset
-  }
+  destLat = farmerLat + 0.5;
+  destLng = farmerLng + 0.5;
+}
 
   if (titleEl) titleEl.textContent = `🗺 Route: ${farmerName} → Delivery`;
 
