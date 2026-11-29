@@ -1,8 +1,8 @@
-// ============================================================
+﻿// ============================================================
 // Farmer Sustainability View
 // ============================================================
 import { t } from '../../dashboard-i18n.js';
-import { renderBarChart } from '../../components/charts.js?v=20261129-admin8';
+import { renderBarChart } from '../../components/charts.js?v=20261129-admin28';
 
 export async function renderFarmerSustainability(container) {
   container.innerHTML = `

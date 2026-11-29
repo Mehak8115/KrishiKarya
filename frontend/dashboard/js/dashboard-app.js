@@ -1,12 +1,12 @@
-﻿import { sidebarHTML }  from './components/sidebar.js?v=20261129-admin12';
+﻿import { sidebarHTML }  from './components/sidebar.js?v=20261129-admin28';
 import { topbarHTML }   from './components/topbar.js';
-import { dt }           from './dashboard-i18n.js?v=20261129-admin12';
+import { dt }           from './dashboard-i18n.js?v=20261129-admin28';
 import { api }          from './dashboard-api.js?v=20261128-fix';
 import { normaliseAIResult } from './components/ai-upload.js?v=20261129-disease-diagnostic2';
 
 // Farmer views
 import { farmerDashboardView }  from './views/farmer/farmer-dashboard.js';
-import { farmerListingsView, farmerAddProduceView } from './views/farmer/farmer-produce.js';
+import { farmerListingsView, farmerAddProduceView } from './views/farmer/farmer-produce.js?v=20261129-admin28';
 import { farmerAIView, farmerAIHistoryView }        from './views/farmer/farmer-ai.js';
 import { farmerProfileView }    from './views/farmer/farmer-profile.js';
 import { farmerOrdersView }     from './views/farmer/farmer-orders.js';
@@ -17,7 +17,7 @@ import { farmerAdvisoryView, farmerSustainabilityView,
 
 // Retailer views
 import { retailerDashboardView } from './views/retailer/retailer-dashboard.js';
-import { retailerBrowseView }    from './views/retailer/retailer-browse.js';
+import { retailerBrowseView }    from './views/retailer/retailer-browse.js?v=20261129-admin28';
 import { retailerAIView }        from './views/retailer/retailer-ai.js';
 import { retailerDemandView }    from './views/retailer/retailer-demand.js';
 import { retailerRequirementsView, retailerProcurementView, retailerOrdersView,
@@ -25,10 +25,10 @@ import { retailerRequirementsView, retailerProcurementView, retailerOrdersView,
          retailerNotificationsView, retailerSettingsView } from './views/retailer/retailer-misc.js';
 
 // Admin views
-import { adminDashboardView }  from './views/admin/admin-dashboard.js?v=20261129-admin12';
-import { adminUsersView }      from './views/admin/admin-users.js?v=20261129-admin12';
+import { adminDashboardView }  from './views/admin/admin-dashboard.js?v=20261129-admin28';
+import { adminUsersView }      from './views/admin/admin-users.js?v=20261129-admin28';
 import { adminProduceView, adminAIView, adminOrdersView, adminAnalyticsView,
-         adminSustainabilityView, adminSettingsView } from './views/admin/admin-misc.js?v=20261129-admin12';
+         adminSustainabilityView, adminSettingsView } from './views/admin/admin-misc.js?v=20261129-admin28';
 
 /* ─── Global State ─────────────────────────────────────── */
 window.kkState = {
@@ -722,6 +722,18 @@ window.kkMarkAllRead = async function() {
     kkShowToast('All notifications marked as read.');
     render();
   } catch(_) { kkShowToast('Could not mark notifications as read.'); }
+};
+
+/* ─── Bell click: clear badge immediately then navigate ─── */
+window.kkBellClick = async function(role) {
+  // Clear badge from DOM instantly — no waiting for API
+  window.kkState.notifications = [];
+  const badge = document.querySelector('.kk-notif-badge');
+  if (badge) badge.remove();
+  // Mark all read on the server (fire-and-forget)
+  api.notifications.markAllRead().catch(() => {});
+  // Navigate to notifications page
+  kkNav(`${role}-notifications`);
 };
 
 /* ─── Notification badge polling (every 30s) ────────────── */

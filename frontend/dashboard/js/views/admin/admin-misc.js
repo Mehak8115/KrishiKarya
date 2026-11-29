@@ -1,8 +1,9 @@
-﻿import { dt } from '../../dashboard-i18n.js?v=20261129-admin12';
-import { api } from '../../dashboard-api.js?v=20261129-admin12';
+﻿import { dt } from '../../dashboard-i18n.js?v=20261129-admin28';
+import { api } from '../../dashboard-api.js?v=20261129-admin28';
 import { renderTable } from '../../components/table.js';
 import { toolBadge, gradeBadge, badge, statusDot } from '../../components/badges.js';
-import { renderBarChart, renderLineChart, renderDonutChart } from '../../components/charts.js?v=20261129-admin12';
+import { renderBarChart, renderLineChart, renderDonutChart } from '../../components/charts.js?v=20261129-admin28';
+import { translateProduce, translateCategory, translateUnit } from '../../translations.js?v=20261129-admin28';
 
 export async function adminProduceView(filterCategory = null) {
   let items = [], error = '';
@@ -39,12 +40,13 @@ export async function adminProduceView(filterCategory = null) {
 
   const activeLabel = CATEGORIES.find(c => c.key === filterCategory)?.label || '📋 All';
 
+  const lang = window.kkState?.lang || 'en';
   const cols = [
-    { key:'name_en',   label:'Produce', render: r => `<strong>${r.name_en}</strong>${r.name_hi?`<br><small style="color:var(--kk-muted);">${r.name_hi}</small>`:''}` },
-    { key:'category',  label:dt('category'), render: r => `<span style="text-transform:capitalize;">${r.category || '—'}</span>` },
+    { key:'name_en',   label:dt('produce'), render: r => `<strong>${translateProduce(r.name_en, lang)}</strong>${r.name_hi && lang==='en'?`<br><small style="color:var(--kk-muted);">${r.name_hi}</small>`:''}` },
+    { key:'category',  label:dt('category'), render: r => `<span style="text-transform:capitalize;">${translateCategory(r.category, lang) || '—'}</span>` },
     { key:'grade',     label:dt('grade'), render: r => gradeBadge(r.grade) },
-    { key:'price',     label:dt('price'), render: r => `₹${r.price}/${r.unit?.replace('per_','')||'kg'}` },
-    { key:'stock_kg',  label:'Stock',    render: r => `${r.stock_kg} kg` },
+    { key:'price',     label:dt('price'), render: r => `₹${r.price}${translateUnit('/kg', lang)}` },
+    { key:'stock_kg',  label:dt('stockKg'), render: r => `${r.stock_kg} ${translateUnit('kg', lang)}` },
     { key:'location',  label:dt('location') },
     { key:'farmer_name', label:dt('farmer') },
     { key:'is_active', label:dt('status'), render: r => statusDot(r.is_active) },

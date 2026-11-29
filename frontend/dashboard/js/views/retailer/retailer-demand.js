@@ -1,6 +1,7 @@
-import { dt } from '../../dashboard-i18n.js';
+﻿import { dt } from '../../dashboard-i18n.js';
 import { api } from '../../dashboard-api.js?v=20261128-fix';
-import { renderBarChart } from '../../components/charts.js?v=20261129-admin8';
+import { renderBarChart } from '../../components/charts.js?v=20261129-admin28';
+import { translateProduce } from '../../translations.js?v=20261129-admin28';
 
 const PRODUCE_LIST = [
   'tomato','onion','potato','wheat','rice','mango','banana','carrot','cauliflower','cabbage',
@@ -16,9 +17,10 @@ export async function retailerDemandView() {
   const data    = window.kkState.demandData;
   const error   = window.kkState.demandError;
 
+  const lang    = window.kkState?.lang || 'en';
   const chipRow = PRODUCE_LIST.map(p =>
     `<button class="kk-btn sm ${sel===p?'primary':'secondary'}"
-      style="text-transform:capitalize;" onclick="kkSelectDemand('${p}')">${p}</button>`
+      style="text-transform:capitalize;" onclick="kkSelectDemand('${p}')">${translateProduce(p, lang) || p}</button>`
   ).join('');
   const totalForecast = data?.forecast.reduce((sum, point) => sum + (point.forecast || 0), 0) || 0;
 
@@ -32,11 +34,11 @@ export async function retailerDemandView() {
     const trendIcon  = data.trend === 'up' ? '↑' : data.trend === 'down' ? '↓' : '→';
 
     const chartData = [
-      ...data.history.map(h => ({ label: h.date, value: h.actual || 0 })),
-      ...data.forecast.map(f => ({ label: f.date, value: 0, forecast: f.forecast || 0 })),
+      ...data.history.slice(-14).map(h => ({ label: h.date?.slice(5), value: h.actual || 0 })),
+      ...data.forecast.map(f => ({ label: f.date?.slice(5), value: 0, forecast: f.forecast || 0 })),
     ];
 
-    const tableRows = [...data.history, ...data.forecast].map(row => `
+    const tableRows = [...data.history.slice(-7), ...data.forecast].map(row => `
       <tr>
         <td>${row.date}</td>
         <td style="text-align:right;">${row.actual ?? '—'}</td>
@@ -45,7 +47,7 @@ export async function retailerDemandView() {
       </tr>`).join('');
 
     content = `
-    <div class="kk-cards-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+    <div class="kk-cards-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:20px;">
       <div class="kk-stat-card">
         <div class="card-top"><div class="card-icon green">📈</div></div>
         <div class="card-value" style="color:${trendColor};">${trendIcon} ${Math.abs(data.trend_pct)}%</div>
@@ -75,11 +77,11 @@ export async function retailerDemandView() {
       </div>
     </div>
     <div class="kk-panel">
-      <div class="kk-panel-header"><h2>📋 Data Table</h2></div>
+      <div class="kk-panel-header"><h2>📋 Data Table — Last 7 Days + Forecast</h2></div>
       <div class="kk-panel-body" style="padding:0;">
-        <div class="kk-table-wrap">
+        <div class="kk-table-wrap" style="max-height:320px;overflow-y:auto;">
           <table class="kk-table">
-            <thead><tr>
+            <thead style="position:sticky;top:0;z-index:1;"><tr>
               <th>Date</th><th style="text-align:right">Reference (${data.unit})</th>
               <th style="text-align:right">Forecast (${data.unit})</th><th>Type</th>
             </tr></thead>
@@ -98,7 +100,9 @@ export async function retailerDemandView() {
     <h1>📊 ${dt('demandForecast')}</h1>
     <p>Daily demand forecasts for selected crops and markets.</p>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">${chipRow}</div>
+  <div style="overflow-x:auto;white-space:nowrap;margin-bottom:24px;padding-bottom:4px;">
+    <div style="display:inline-flex;gap:8px;">${chipRow}</div>
+  </div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;align-items:end;">
     <label>Market / city
       <select class="kk-select" onchange="kkUpdateDemandCity(this.value)">
