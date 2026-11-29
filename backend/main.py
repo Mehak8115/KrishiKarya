@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database import create_tables
-from app.routers import auth, produce, farmers, orders, ai, contact
+from app.routers import auth, produce, farmers, orders, ai, contact,retailers
 from app.routers import admin as admin_router
 from app.routers import notifications as notif_router
 from app.ai_service import load_ai_models
@@ -46,7 +46,7 @@ app.include_router(ai.router,           prefix=PREFIX)
 app.include_router(contact.router,      prefix=PREFIX)
 app.include_router(admin_router.router, prefix=PREFIX)
 app.include_router(notif_router.router, prefix=PREFIX)
-
+app.include_router(retailers.router, prefix=PREFIX)
 
 @app.get("/health", tags=["health"])
 async def health_check():

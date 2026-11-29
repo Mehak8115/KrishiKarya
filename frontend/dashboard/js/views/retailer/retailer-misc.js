@@ -3,6 +3,277 @@ import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderTable } from '../../components/table.js';
 import { badge } from '../../components/badges.js';
 
+
+export async function retailerProfileView() {
+  const user = window.kkState.user || {};
+
+  let retailer = null;
+  let profileError = '';
+
+  try {
+    retailer = await api.retailers.my();
+  } catch (error) {
+    if (error.message === 'No retailer profile found') {
+      retailer = null;
+    } else {
+      profileError = error.message || 'Could not load retailer profile.';
+    }
+  }
+
+  const escapeHTML = value =>
+    String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[char]);
+
+  const STATES = [
+    'Andhra Pradesh', 'Bihar', 'Delhi', 'Gujarat', 'Haryana',
+    'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra',
+    'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana',
+    'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
+  ];
+
+  const name = user.name || user.full_name || '';
+  const email = user.email || '';
+
+  return `
+    <div class="kk-page-header">
+      <h1>👤 My Profile</h1>
+      <p>Manage your account and retailer business information.</p>
+    </div>
+
+    ${profileError
+      ? `<div class="kk-error-box">${escapeHTML(profileError)}</div>`
+      : ''}
+
+    ${!retailer ? `
+      <div class="kk-panel" style="max-width:850px;">
+        <div class="kk-panel-header">
+          <h2>🏪 Create Your Retailer Profile</h2>
+        </div>
+
+        <div class="kk-panel-body">
+          <p style="color:var(--kk-muted);font-size:.88rem;margin-bottom:20px;">
+            Add your business details to start using retailer services.
+          </p>
+
+          <form onsubmit="kkSaveRetailerProfile(event, true)">
+            <div class="kk-form-grid">
+              <div class="kk-form-row">
+                <label>Business Name *</label>
+                <input class="kk-input" id="ret-business"
+                  placeholder="e.g. Fresh Mart" required>
+              </div>
+
+              <div class="kk-form-row">
+                <label>Phone Number *</label>
+                <input class="kk-input" id="ret-phone" type="tel"
+                  placeholder="Enter your phone number" required>
+              </div>
+
+              <div class="kk-form-row">
+                <label>City / District *</label>
+                <input class="kk-input" id="ret-location"
+                  placeholder="e.g. Jaipur" required>
+              </div>
+
+              <div class="kk-form-row">
+                <label>State *</label>
+                <select class="kk-select" id="ret-state" required>
+                  <option value="">Select your state</option>
+                  ${STATES.map(s =>
+                    `<option value="${s}">${s}</option>`
+                  ).join('')}
+                </select>
+              </div>
+
+              <div class="kk-form-row">
+                <label>Latitude <span style="color:var(--kk-muted);">(Optional)</span></label>
+                <input class="kk-input" id="ret-lat" type="number"
+                  step="any" placeholder="Enter latitude">
+              </div>
+
+              <div class="kk-form-row">
+                <label>Longitude <span style="color:var(--kk-muted);">(Optional)</span></label>
+                <input class="kk-input" id="ret-lng" type="number"
+                  step="any" placeholder="Enter longitude">
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <button class="kk-btn primary" type="submit">
+                💾 Create Profile
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    ` : `
+      <div class="kk-grid-2" style="align-items:start;">
+
+        <div class="kk-panel">
+          <div class="kk-panel-header">
+            <h2>👤 Personal Information</h2>
+          </div>
+
+          <div class="kk-panel-body">
+            <p style="font-size:.84rem;color:var(--kk-muted);margin-bottom:20px;">
+              Your account information.
+            </p>
+
+            <div class="kk-form-row">
+              <label>Full Name</label>
+              <input class="kk-input"
+                value="${escapeHTML(name)}"
+                placeholder="Your full name"
+                disabled>
+            </div>
+
+            <div class="kk-form-row">
+              <label>Email Address</label>
+              <input class="kk-input" type="email"
+                value="${escapeHTML(email)}"
+                placeholder="Your email address"
+                disabled>
+            </div>
+
+            <div style="margin-top:16px;padding:12px 14px;
+              background:var(--kk-green-light);border-radius:10px;">
+              <p style="font-size:.8rem;color:var(--kk-green-deep);margin:0;">
+                <strong>Note:</strong> Personal account details cannot be edited here.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="kk-panel">
+          <div class="kk-panel-header">
+            <h2>🏪 Business Details</h2>
+          </div>
+
+          <div class="kk-panel-body">
+            <p style="font-size:.84rem;color:var(--kk-muted);margin-bottom:20px;">
+              Keep your business information up to date.
+            </p>
+
+            <div id="ret-profile-msg"></div>
+
+            <form onsubmit="kkSaveRetailerProfile(event, false)">
+              <div class="kk-form-grid">
+
+                <div class="kk-form-row">
+                  <label>Business Name *</label>
+                  <input class="kk-input" id="ret-business"
+                    value="${escapeHTML(retailer.business_name)}"
+                    placeholder="Enter business name" required>
+                </div>
+
+                <div class="kk-form-row">
+                  <label>Phone Number *</label>
+                  <input class="kk-input" id="ret-phone" type="tel"
+                    value="${escapeHTML(retailer.phone)}"
+                    placeholder="Enter phone number" required>
+                </div>
+
+                <div class="kk-form-row">
+                  <label>City / District *</label>
+                  <input class="kk-input" id="ret-location"
+                    value="${escapeHTML(retailer.location)}"
+                    placeholder="Enter city or district" required>
+                </div>
+
+                <div class="kk-form-row">
+                  <label>State *</label>
+                  <select class="kk-select" id="ret-state" required>
+                    <option value="">Select your state</option>
+                    ${STATES.map(s => `
+                      <option value="${s}"
+                        ${retailer.state === s ? 'selected' : ''}>
+                        ${s}
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+
+                <div class="kk-form-row">
+                  <label>Latitude <span style="color:var(--kk-muted);">(Optional)</span></label>
+                  <input class="kk-input" id="ret-lat" type="number"
+                    step="any"
+                    value="${escapeHTML(retailer.latitude)}"
+                    placeholder="Enter latitude">
+                </div>
+
+                <div class="kk-form-row">
+                  <label>Longitude <span style="color:var(--kk-muted);">(Optional)</span></label>
+                  <input class="kk-input" id="ret-lng" type="number"
+                    step="any"
+                    value="${escapeHTML(retailer.longitude)}"
+                    placeholder="Enter longitude">
+                </div>
+
+              </div>
+
+              <div style="margin-top:12px;">
+                <button class="kk-btn primary" type="submit">
+                  💾 Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    `}
+  `;
+}
+
+window.kkSaveRetailerProfile = async function (event, isNew) {
+  event.preventDefault();
+
+  const message = document.getElementById('ret-profile-msg');
+
+  const data = {
+    business_name: document.getElementById('ret-business').value.trim(),
+    phone: document.getElementById('ret-phone').value.trim(),
+    location: document.getElementById('ret-location').value.trim(),
+    state: document.getElementById('ret-state').value,
+    latitude: document.getElementById('ret-lat').value
+      ? Number(document.getElementById('ret-lat').value)
+      : null,
+    longitude: document.getElementById('ret-lng').value
+      ? Number(document.getElementById('ret-lng').value)
+      : null
+  };
+
+  try {
+    if (message) message.textContent = 'Saving profile...';
+
+    if (isNew) {
+      await api.retailers.create(data);
+    } else {
+      await api.retailers.updateMy(data);
+    }
+
+    
+
+    window.kkState.page = 'profile';
+    await window.kkRender();
+
+  } catch (error) {
+    console.error('Retailer profile save error:', error);
+
+    if (message) {
+      message.textContent = error.message || 'Could not save profile.';
+    } else {
+      alert(error.message || 'Could not save profile.');
+    }
+  }
+};
+
+
 export function retailerRequirementsView(mode = 'active') {
   const MODES = ['active','add','history'];
   const tabs = MODES.map(m =>
@@ -274,3 +545,4 @@ export function retailerSettingsView() {
     </div>
   </div>`;
 }
+
