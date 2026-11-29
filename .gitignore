@@ -19,3 +19,10 @@ Thumbs.db
 # Byte-compiled
 *.py[cod]
 *$py.class
+
+# Old nested project folder (contents moved to root)
+krishi-karya-website_claude/
+
+# Large model files
+*.h5
+*.keras
