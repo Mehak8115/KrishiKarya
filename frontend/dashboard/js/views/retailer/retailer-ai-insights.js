@@ -2,7 +2,7 @@
 // Retailer AI Insights View
 // ============================================================
 import { t } from '../../dashboard-i18n.js';
-import { renderAIUpload } from '../../components/ai-upload.js?v=20261129-disease-diagnostic2';
+import { renderAIUpload } from '../../components/ai-upload.js?v=20261129-disease-fix5';
 
 export async function renderRetailerAIInsights(container) {
   container.innerHTML = `

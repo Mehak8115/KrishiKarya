@@ -11,7 +11,7 @@ export function headerHTML() {
   const aiActive  = aiRoutes.includes(active) ? 'active' : '';
 
   const authBtn = user
-    ? `<div style="display:flex;align-items:center;gap:8px;">
+    ? `<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;white-space:nowrap;">
          <span style="font-size:.82rem;color:var(--ink-muted);">👤 ${user.name?.split(' ')[0]}</span>
          <a href="dashboard/index.html" class="btn btn-primary btn-sm">🏠 Dashboard</a>
          <button class="btn btn-outline btn-sm" onclick="logout()">Log out</button>

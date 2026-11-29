@@ -1,5 +1,5 @@
-import { dt } from '../../dashboard-i18n.js';
-import { aiUploadHTML, aiResultHTML } from '../../components/ai-upload.js?v=20261129-disease-diagnostic2';
+﻿import { dt } from '../../dashboard-i18n.js';
+import { aiUploadHTML, aiResultHTML } from '../../components/ai-upload.js?v=20261129-disease-fix5';
 import { api } from '../../dashboard-api.js?v=20261128-fix';
 import { renderTable } from '../../components/table.js';
 import { toolBadge } from '../../components/badges.js';

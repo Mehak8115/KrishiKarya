@@ -1,5 +1,5 @@
 import { dt } from '../../dashboard-i18n.js';
-import { aiUploadHTML, aiResultHTML } from '../../components/ai-upload.js?v=20261129-disease-diagnostic2';
+import { aiUploadHTML, aiResultHTML } from '../../components/ai-upload.js?v=20261129-disease-fix5';
 
 export function retailerAIView(tool) {
   const state   = window.kkState;

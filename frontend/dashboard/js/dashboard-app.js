@@ -2,7 +2,7 @@
 import { topbarHTML }   from './components/topbar.js';
 import { dt }           from './dashboard-i18n.js?v=20261129-admin28';
 import { api }          from './dashboard-api.js?v=20261128-fix';
-import { normaliseAIResult } from './components/ai-upload.js?v=20261129-disease-diagnostic2';
+import { normaliseAIResult } from './components/ai-upload.js?v=20261129-disease-fix5';
 
 // Farmer views
 import { farmerDashboardView }  from './views/farmer/farmer-dashboard.js';

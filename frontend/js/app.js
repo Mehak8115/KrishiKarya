@@ -10,7 +10,7 @@ import { howItWorksView } from './views/how-it-works.js';
 import { aboutView } from './views/about.js';
 import { contactView } from './views/contact.js';
 import { notFoundView } from './views/not-found.js';
-import { demandForecastView, loadDemandForecast } from './views/demand-forecast.js';
+import { demandForecastView, loadDemandForecast } from './views/demand-forecast.js?v=20261130-bars1';
 import { farmerMatchView, loadFarmerMatch } from './views/farmer-match.js';
 import { t } from './i18n.js';
 

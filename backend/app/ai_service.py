@@ -40,45 +40,129 @@ def _stage_from_label(label: str) -> Optional[str]:
 
 
 def _crop_from_label(label: str) -> str:
+    """Extract the crop name from a model class label like 'Carrot_Rotten'."""
     parts = [part for part in re.split(r"_+", label.strip()) if part]
     if parts and parts[0].lower() in {"good", "bad"}:
         parts.pop(0)
     if not parts:
         return ""
     first = parts[0].casefold()
-    if first in {"pepper", "bellpepper"} and (
-        first == "bellpepper" or (len(parts) > 1 and parts[1].casefold() == "bell")
-    ):
+    # Handle Bell Pepper variants: Bell_Pepper_X, Bellpepper_X, Pepper_Bell_X
+    if first == "bell" and len(parts) > 1 and parts[1].casefold() == "pepper":
+        return "Bell pepper"
+    if first in {"bellpepper"}:
+        return "Bell pepper"
+    if first == "pepper" and len(parts) > 1 and parts[1].casefold() == "bell":
         return "Bell pepper"
     return parts[0].replace("-", " ").title()
 
 
 def _plain_disease_name(label: str) -> str:
+    """Return a clean, human-readable disease name from a model class label."""
     parts = [part for part in re.split(r"_+", label.strip()) if part]
     if not parts:
         return "Uncertain"
     disease = " ".join(parts[1:]).casefold()
     if "healthy" in disease:
-        return "No disease detected"
-    if "rotten" in disease or "rot" in disease:
-        return "Fruit rot symptoms"
-    if "late blight" in disease:
-        return "Late-blight-like lesions"
-    if "early blight" in disease:
-        return "Early-blight-like lesions"
-    if "bacterial spot" in disease:
-        return "Bacterial-spot-like symptoms"
-    if "diseased" in disease:
-        return "Disease signs detected"
-    if disease:
-        return f"{disease.title()}-like symptoms"
-    return "Disease signs detected"
+        return "Healthy"
+    # Map well-known disease strings to clean names
+    disease_map = [
+        ("common_rust",           "Common Rust"),
+        ("common rust",           "Common Rust"),
+        ("gray_leaf_spot",        "Gray Leaf Spot"),
+        ("gray leaf spot",        "Gray Leaf Spot"),
+        ("northern_leaf_blight",  "Northern Leaf Blight"),
+        ("northern leaf blight",  "Northern Leaf Blight"),
+        ("late_blight",           "Late Blight"),
+        ("late blight",           "Late Blight"),
+        ("early_blight",          "Early Blight"),
+        ("early blight",          "Early Blight"),
+        ("leaf_blast",            "Leaf Blast"),
+        ("leaf blast",            "Leaf Blast"),
+        ("neck_blast",            "Neck Blast"),
+        ("neck blast",            "Neck Blast"),
+        ("brown_spot",            "Brown Spot"),
+        ("brown spot",            "Brown Spot"),
+        ("brown_rust",            "Brown Rust"),
+        ("brown rust",            "Brown Rust"),
+        ("yellow_rust",           "Yellow Rust"),
+        ("yellow rust",           "Yellow Rust"),
+        ("black_rot",             "Black Rot"),
+        ("black rot",             "Black Rot"),
+        ("black_measles",         "Black Measles"),
+        ("black measles",         "Black Measles"),
+        ("bacterial_spot",        "Bacterial Spot"),
+        ("bacterial spot",        "Bacterial Spot"),
+        ("septoria_leaf_spot",    "Septoria Leaf Spot"),
+        ("septoria leaf spot",    "Septoria Leaf Spot"),
+        ("septoria",              "Septoria Leaf Spot"),
+        ("leaf_blight",           "Leaf Blight"),
+        ("leaf blight",           "Leaf Blight"),
+        ("leaf_mold",             "Leaf Mold"),
+        ("leaf mold",             "Leaf Mold"),
+        ("mosaic_virus",          "Mosaic Virus"),
+        ("mosaic virus",          "Mosaic Virus"),
+        ("yellow_leaf_curl_virus","Yellow Leaf Curl Virus"),
+        ("yellow leaf curl virus","Yellow Leaf Curl Virus"),
+        ("target_spot",           "Target Spot"),
+        ("target spot",           "Target Spot"),
+        ("spider_mites",          "Spider Mites"),
+        ("spider mites",          "Spider Mites"),
+        ("hispa",                 "Hispa"),
+        ("rust",                  "Rust"),
+        ("scab",                  "Apple Scab"),
+        ("powdery_mildew",        "Powdery Mildew"),
+        ("powdery mildew",        "Powdery Mildew"),
+        ("leaf_curl",             "Leaf Curl"),
+        ("leaf curl",             "Leaf Curl"),
+        ("leaf_scorch",           "Leaf Scorch"),
+        ("leaf scorch",           "Leaf Scorch"),
+        ("bacterial_blight",      "Bacterial Blight"),
+        ("bacterial blight",      "Bacterial Blight"),
+        ("algal_leaf",            "Algal Leaf Disease"),
+        ("algal leaf",            "Algal Leaf Disease"),
+        ("bird_eye_spot",         "Bird Eye Spot"),
+        ("bird eye spot",         "Bird Eye Spot"),
+        ("brown_blight",          "Brown Blight"),
+        ("brown blight",          "Brown Blight"),
+        ("red_leaf_spot",         "Red Leaf Spot"),
+        ("red leaf spot",         "Red Leaf Spot"),
+        ("red_rot",               "Red Rot"),
+        ("red rot",               "Red Rot"),
+        ("red_stripe",            "Red Stripe"),
+        ("red stripe",            "Red Stripe"),
+        ("cercospora",            "Cercospora Leaf Spot"),
+        ("mosaic_disease",        "Mosaic Disease"),
+        ("mosaic disease",        "Mosaic Disease"),
+        ("green_mottle",          "Green Mottle"),
+        ("green mottle",          "Green Mottle"),
+        ("whitefly",              "Whitefly Infestation"),
+        ("diabrotica",            "Diabrotica Pest Damage"),
+        ("caterpillar",           "Caterpillar Damage"),
+        ("southern_blight",       "Southern Blight"),
+        ("southern blight",       "Southern Blight"),
+        ("anthracnose",           "Anthracnose"),
+        ("soft_rot",              "Soft Rot"),
+        ("soft rot",              "Soft Rot"),
+        ("ear_rot",               "Ear Rot"),
+        ("ear rot",               "Ear Rot"),
+        ("rotten",                "Fruit Rot / Spoilage"),
+        ("rot",                   "Fruit Rot / Spoilage"),
+        ("diseased",              "Disease Signs Detected"),
+    ]
+    disease_norm = disease.replace("_", " ")
+    for key, name in disease_map:
+        if key in disease_norm:
+            return name
+    if disease_norm.strip():
+        return disease_norm.strip().title()
+    return "Disease Signs Detected"
 
 
 def _confidence_level(confidence: float) -> tuple[str, str]:
-    if confidence < 0.60:
-        return "warn", "Uncertain"
-    if confidence < 0.80:
+    if confidence < 0.40:
+        return "warn", "Low confidence"
+    if confidence < 0.70:
         return "warn", "Moderate confidence"
     return "good", "High confidence"
 
@@ -260,9 +344,19 @@ _models_tv = None
 _transforms_tv = None
 _EVAL_TF = None
 _PRODUCE_TF = None
+_DISEASE_TF = None   # set after disease metadata is read (may differ from EVAL_TF size)
+
+def _make_eval_tf(tv_transforms, img_size: int):
+    """Build a centre-crop eval transform for a given image size."""
+    return tv_transforms.Compose([
+        tv_transforms.Resize(img_size + 20),
+        tv_transforms.CenterCrop(img_size),
+        tv_transforms.ToTensor(),
+        tv_transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ])
 
 def _ensure_torch():
-    global _torch_loaded, _torch, _nn, _models_tv, _transforms_tv, _EVAL_TF, _PRODUCE_TF
+    global _torch_loaded, _torch, _nn, _models_tv, _transforms_tv, _EVAL_TF, _PRODUCE_TF, _DISEASE_TF
     if _torch_loaded:
         return
     try:
@@ -273,18 +367,22 @@ def _ensure_torch():
         _nn         = nn
         _models_tv  = tv_models
         _transforms_tv = tv_transforms
+        # Ripeness / quality use the old 160px pipeline unchanged
         _EVAL_TF = tv_transforms.Compose([
             tv_transforms.Resize(180),
             tv_transforms.CenterCrop(160),
             tv_transforms.ToTensor(),
             tv_transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
         ])
+        # Produce identification stays at 96px
         _PRODUCE_TF = tv_transforms.Compose([
             tv_transforms.Resize(104),
             tv_transforms.CenterCrop(96),
             tv_transforms.ToTensor(),
             tv_transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
         ])
+        # Disease default: read from metadata at model load time; fallback 96px
+        _DISEASE_TF = _make_eval_tf(tv_transforms, 96)
         _torch_loaded = True
         logger.info("PyTorch loaded successfully")
     except Exception as e:
@@ -398,6 +496,14 @@ class AIModelRegistry:
                         "class_precision_pct", {}
                     ).items()
                 }
+                # Update the disease transform to match the trained model's input size
+                disease_img_size = int(metadata.get("input_size", 96))
+                global _DISEASE_TF
+                if _transforms_tv is not None:
+                    _DISEASE_TF = _make_eval_tf(_transforms_tv, disease_img_size)
+                    logger.info(
+                        "Disease transform set to %dpx (from metadata)", disease_img_size
+                    )
             except (OSError, ValueError, TypeError):
                 logger.exception("Could not load disease class precision metadata")
         if load_all:
@@ -583,7 +689,7 @@ class AIModelRegistry:
                 else None
             )
             input_tensor = (
-                self._image_tensor_with_transform(image_bytes, _PRODUCE_TF)
+                self._image_tensor_with_transform(image_bytes, _DISEASE_TF)
                 if task == "disease"
                 else self._image_tensor(image_bytes)
             )
@@ -596,22 +702,53 @@ class AIModelRegistry:
         if task == "disease":
             if not identification or not identification.get("identified"):
                 candidate = (identification or {}).get("candidate") or "Unidentified"
-                crop_confidence = (identification or {}).get("confidence")
-                reason = "Produce could not be confidently identified."
-                if crop_confidence is not None:
-                    reason = (
-                        f"{candidate} was only identified with "
-                        f"{float(crop_confidence):.1f}% confidence; at least "
-                        f"{PRODUCE_IDENTIFICATION_THRESHOLD * 100:.0f}% is required "
-                        "before crop-specific disease analysis."
+                crop_confidence = (identification or {}).get("confidence", 0.0)
+
+                # ── Disease-model crop fallback ────────────────────────────
+                # The disease model's own probabilities can tell us which crop
+                # the image most likely belongs to — even for crops not in the
+                # produce_identification model (Cassava, Tea, Chili, etc.).
+                # Sum probabilities across all classes for each crop prefix.
+                crop_totals_dm: dict[str, float] = {}
+                for idx_dm, lbl_dm in enumerate(class_names):
+                    c = _crop_from_label(lbl_dm)
+                    if c:
+                        crop_totals_dm[c] = (
+                            crop_totals_dm.get(c, 0.0) + float(probabilities[idx_dm])
+                        )
+                if crop_totals_dm:
+                    dm_best_crop = max(crop_totals_dm, key=crop_totals_dm.get)
+                    dm_best_conf = crop_totals_dm[dm_best_crop]
+                    # Accept if disease model is fairly confident (≥35%)
+                    if dm_best_conf >= 0.35:
+                        # Override identification with disease-model crop
+                        identification = {
+                            "identified": True,
+                            "name": dm_best_crop,
+                            "candidate": dm_best_crop,
+                            "confidence": round(dm_best_conf * 100, 1),
+                            "_source": "disease_model_fallback",
+                        }
+                        candidate = dm_best_crop
+                        crop_confidence = round(dm_best_conf * 100, 1)
+
+                # If still not identified after fallback, return unavailable
+                if not identification or not identification.get("identified"):
+                    reason = "Produce could not be confidently identified."
+                    if crop_confidence:
+                        reason = (
+                            f"The image was tentatively matched to {candidate} "
+                            f"({float(crop_confidence):.1f}% confidence) but the "
+                            "threshold was not met. Upload a clear, close-up photo "
+                            "of one crop item filling the frame."
+                        )
+                    return self._unavailable_disease_result(
+                        filename,
+                        candidate,
+                        image_bytes,
+                        reason,
+                        crop_confidence,
                     )
-                return self._unavailable_disease_result(
-                    filename,
-                    candidate,
-                    image_bytes,
-                    reason,
-                    crop_confidence,
-                )
 
             produce = identification.get("name") or ""
             matching_indices = [
@@ -643,45 +780,80 @@ class AIModelRegistry:
             confidence = min(raw_confidence, precision_cap)
             badge, confidence_level = _confidence_level(confidence)
             healthy = "healthy" in label.casefold()
-            low_conf = confidence < 0.60
+            # Align low_conf threshold with frontend spec: < 40% = Low, 40–69% = Medium, ≥ 70% = High
+            low_conf   = confidence < 0.40
+            medium_conf = 0.40 <= confidence < 0.70
+            high_conf   = confidence >= 0.70
             rotten = "rotten" in label.casefold() or " rot" in label.casefold()
 
             if low_conf:
                 status = "Uncertain"
-                candidate_disease = (
-                    "Healthy appearance" if healthy else _plain_disease_name(label)
-                )
-                status_label = "Possible finding (low confidence)"
-                disease_name = f"Possible: {candidate_disease}"
+                # Never show "Healthy appearance" when confidence is too low
+                candidate_disease = "Uncertain"
+                status_label = "Uncertain / Needs Clear Close-Up"
+                disease_name = "Uncertain"
                 detected_issue = (
-                    f"Leading model class: {candidate_disease}; verify manually."
+                    "Confidence is too low for a reliable result. "
+                    "Upload a clear, well-lit close-up of one crop item filling the frame."
                 )
                 suggestion = (
-                    "Treat this only as a screening flag. Separate visibly damaged "
-                    "items, photograph one clean close-up, and verify manually "
-                    "before sorting, discarding, or treating the crop."
+                    "Confidence is too low for a reliable result. "
+                    "Upload a clear, well-lit close-up photo of one crop item "
+                    "filling most of the frame for a better reading."
                 )
-                spread_risk = (
-                    "Not assessed; keep visibly damaged items separate until checked."
+                spread_risk = "Not assessed; upload a clearer photo."
+                affected_part = "Not assessed"
+            elif medium_conf:
+                # 40–69%: Possible Finding
+                status = "Possible Finding"
+                candidate_disease = (
+                    "Healthy" if healthy else _plain_disease_name(label)
                 )
-                affected_part = "Uncertain"
+                status_label = "Possible Finding"
+                disease_name = candidate_disease
+                detected_issue = (
+                    f"Leading model class: {candidate_disease}; "
+                    "manual verification recommended."
+                )
+                if healthy:
+                    suggestion = (
+                        "The model suggests this may be healthy, but confidence is "
+                        "not sufficient for certainty. "
+                        "Treat this only as a screening flag and verify manually."
+                    )
+                    spread_risk = "Not assessed; verify manually before concluding."
+                    affected_part = "Not assessed"
+                else:
+                    suggestion = (
+                        "Treat this only as a screening flag. Separate visibly damaged "
+                        "items, photograph one clean close-up, and verify manually "
+                        "before sorting, discarding, or treating the crop."
+                    )
+                    spread_risk = (
+                        "Not assessed; keep visibly damaged items separate until checked."
+                    )
+                    affected_part = "Uncertain"
             elif healthy:
-                status = "No disease detected"
-                status_label = "No disease detected"
-                disease_name = status_label
-                detected_issue = "No disease pattern detected"
+                # HIGH CONFIDENCE — HEALTHY
+                status = "No Disease Detected"
+                status_label = "No Disease Detected"
+                disease_name = "Healthy"
+                candidate_disease = None
+                detected_issue = "No disease pattern detected at high confidence"
                 suggestion = (
-                    "No disease pattern was detected in this image. Continue routine "
-                    "checks; this screening result does not rule out early or hidden "
-                    "disease."
+                    "No disease pattern was detected in this image at high confidence. "
+                    "Continue routine checks; this screening result does not rule out "
+                    "early or hidden disease."
                 )
                 spread_risk = (
                     "No risk estimate available; continue routine inspection."
                 )
                 affected_part = "None identified"
             else:
+                # HIGH CONFIDENCE — DISEASE DETECTED
                 status = "Disease Detected"
-                status_label = "Spoilage detected" if rotten else "Disease detected"
+                candidate_disease = None
+                status_label = "Spoilage / Rot Detected" if rotten else "Disease Detected"
                 disease_name = _plain_disease_name(label)
                 detected_issue = disease_name
                 if rotten:
@@ -690,10 +862,7 @@ class AIModelRegistry:
                         "separate from healthy stock. Inspect nearby items and "
                         "confirm manually before disposing of the lot."
                     )
-                    spread_risk = (
-                        "Decay can spread in storage; separate visibly affected items "
-                        "and inspect the lot. This is precautionary, not measured."
-                    )
+                    spread_risk = "High"
                     affected_part = "Fruit or skin"
                 else:
                     suggestion = (
@@ -701,41 +870,49 @@ class AIModelRegistry:
                         "handling healthy plants after affected ones, and confirm "
                         "with a local agricultural extension officer before treatment."
                     )
-                    spread_risk = (
-                        "Some plant diseases spread between plants; risk is not "
-                        "measured here. Isolate symptoms pending confirmation."
-                    )
+                    spread_risk = "Moderate"
                     affected_part = "Leaf or plant tissue"
 
-            if healthy and not low_conf:
+            if healthy and high_conf:
                 affected_area = "No disease pattern identified by this screening."
-                severity = "None identified by screening; continue routine checks."
-            elif healthy:
-                affected_area = "Not estimated; the leading class is uncertain."
-                severity = "Not assessed; the disease finding is uncertain."
+                severity = "None"
+                spread_risk_final = "None"
+            elif low_conf:
+                # Low confidence: suppress area/severity/spread
+                affected_area = None
+                severity = None
+                spread_risk_final = None
             else:
                 anomaly_pct, measurement_note = _estimate_visible_anomaly_area(
                     image_bytes
                 )
+                severity_raw = None
                 if anomaly_pct is None:
-                    affected_area = f"Not estimated: {measurement_note}"
-                    severity = "Not assessed; no reliable visual-area estimate."
+                    affected_area = None
                     suggestion = f"{suggestion} {measurement_note}"
                 else:
-                    affected_area = (
-                        f"Experimental estimate: {anomaly_pct:.1f}% visibly "
-                        "discolored surface; not confirmed lesion area."
-                    )
+                    affected_area = f"~{anomaly_pct:.0f}%"
                     if anomaly_pct < 5:
-                        severity = "Low visual anomaly (experimental; not disease severity)."
-                    elif anomaly_pct <= 15:
-                        severity = "Moderate visual anomaly (experimental; not disease severity)."
+                        severity_raw = "Low"
+                    elif anomaly_pct <= 20:
+                        severity_raw = "Moderate"
                     else:
-                        severity = "High visual anomaly (experimental; not disease severity)."
+                        severity_raw = "High"
                     suggestion = (
                         f"{suggestion} The {anomaly_pct:.1f}% figure estimates local "
                         "color contrast only; confirm the affected area manually."
                     )
+                # For medium confidence, spread_risk was already set above
+                # For high confidence disease, derive spread risk from severity
+                if high_conf and not healthy:
+                    spread_risk_final = spread_risk  # already set to "High" or "Moderate"
+                    severity = severity_raw or "Not estimated"
+                elif medium_conf:
+                    spread_risk_final = spread_risk
+                    severity = severity_raw or "Not estimated"
+                else:
+                    spread_risk_final = spread_risk
+                    severity = "None" if healthy else (severity_raw or "Not estimated")
 
             top3 = []
             for index in sorted(
@@ -763,7 +940,10 @@ class AIModelRegistry:
                     "status_label": status_label,
                     "disease_name": disease_name,
                     "candidate_disease": (
-                        candidate_disease if low_conf else None
+                        candidate_disease if (low_conf or medium_conf) else None
+                    ),
+                    "confidence_tier": (
+                        "low" if low_conf else "medium" if medium_conf else "high"
                     ),
                     "confidence_assessed": True,
                     "raw_model_confidence_pct": round(raw_confidence * 100, 1),
@@ -783,10 +963,11 @@ class AIModelRegistry:
                         "Experimental color-anomaly heuristic; no lesion masks "
                         "are available to confirm diseased pixels."
                     ),
-                    "spread_risk": spread_risk,
+                    "spread_risk": spread_risk_final,
                     "image": filename,
                     "top_predictions": top3,
                     "low_confidence": low_conf,
+                    "medium_confidence": medium_conf,
                     "what_is_the_image": produce,
                 },
                 "recommendation": suggestion,
@@ -984,6 +1165,52 @@ class AIModelRegistry:
                 ),
             },
             "recommendation": advice,
+        }
+
+    # ── Analyze all tools ─────────────────────────────────────────────────────
+    def analyze_all(self, image_bytes: bytes, filename: str) -> dict:
+        """Run produce identification once then all three analysis tools."""
+        # Identify produce once and share across all tools
+        identification = self.identify_produce(image_bytes)
+        produce_name = identification.get("name") or identification.get("candidate") or "Unidentified"
+        produce_identified = bool(identification.get("identified"))
+        produce_confidence = identification.get("confidence", 0.0)
+
+        results: dict = {}
+        for task in ("disease", "ripeness", "quality"):
+            try:
+                results[task] = self.predict_image(
+                    task,
+                    image_bytes,
+                    filename,
+                    produce_identification=identification,
+                )
+            except RuntimeError:
+                results[task] = None
+
+        summary_parts = []
+        disease_r = results.get("disease")
+        ripeness_r = results.get("ripeness")
+        quality_r  = results.get("quality")
+
+        if produce_identified:
+            summary_parts.append(f"Identified as {produce_name}.")
+        if disease_r:
+            summary_parts.append(f"Disease: {disease_r.get('badge_label', '—')}.")
+        if ripeness_r:
+            summary_parts.append(f"Ripeness: {ripeness_r.get('badge_label', '—')}.")
+        if quality_r:
+            summary_parts.append(f"Quality: {quality_r.get('badge_label', '—')}.")
+
+        return {
+            "produce": {
+                "identified": produce_identified,
+                "name": produce_name if produce_identified else None,
+                "candidate": identification.get("candidate"),
+                "confidence": produce_confidence,
+            },
+            "summary": " ".join(summary_parts) or "Analysis complete.",
+            "results": results,
         }
 
     # ── Demand forecasting ────────────────────────────────────────────────────
